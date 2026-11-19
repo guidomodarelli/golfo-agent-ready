@@ -157,7 +157,7 @@ python3 "$SKILL_DIR/scripts/agent-ready" remove [--dry-run] [--yes] [--json]
   muestra la detección sola. Sale con 0 si determina un stack primario y con 3 si no.
 - `doctor` solo lee. Revisa Git y el worktree, Bash, el Python que corre y el `python3` que usan
   los hooks (3.8 o más nuevo), la CLI de los providers que declara el repo (alcanza con una), la
-  versión de golfo-kit, cada capa de configuración, cada fuente de packs (un path que exista, un
+  versión de golfo-agent-ready, cada capa de configuración, cada fuente de packs (un path que exista, un
   repositorio que responda a `git ls-remote`; `--offline` no contacta ninguno), el motor que piden el
   contenido y cada pack que esta máquina tiene (`minEngine` y `schemaVersion`, «Compatibilidad
   declarada» en [profile-packs.md](profile-packs.md); sin red usa solo la caché) y, si el repo ya

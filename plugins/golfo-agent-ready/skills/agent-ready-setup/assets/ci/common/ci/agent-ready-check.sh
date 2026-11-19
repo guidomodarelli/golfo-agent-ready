@@ -33,4 +33,4 @@ if [ -n "${AGENT_READY_GIT_TOKEN:-}" ] && [ -n "${AGENT_READY_GIT_URL:-}" ]; the
   export GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
 fi
 
-python3 "$checkout/golfo-marketplace/plugins/golfo-kit/skills/agent-ready-setup/scripts/agent-ready" check "$@"
+python3 "$checkout/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup/scripts/agent-ready" check "$@"

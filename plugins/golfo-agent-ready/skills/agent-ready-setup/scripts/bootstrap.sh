@@ -27,7 +27,7 @@
 # source would change: it only downloads into the user cache. Every run validates the configuration first and fails before writing when a
 # layer has an unknown key or an invalid value. CI pipelines use "agent-ready-state.py check",
 # which needs no provider.
-# An apply follows the sources in auto; --update-source also moves a pinned one, golfo-kit
+# An apply follows the sources in auto; --update-source also moves a pinned one, golfo-agent-ready
 # included, and --update-to picks the tag, branch or commit of that single source.
 # --from-lock applies exactly the lock: its selection and the revision of every source, and
 # fails before writing, naming the source, when a digest or a sha256 does not match.

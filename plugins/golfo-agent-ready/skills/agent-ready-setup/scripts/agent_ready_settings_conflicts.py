@@ -2,7 +2,7 @@
 
 Layers, from the engine's own to the user's:
 
-* ``golfo-kit``: what the apply merges (``assets/common/settings.json``, ``assets/codex/hooks.json``);
+* ``golfo-agent-ready``: what the apply merges (``assets/common/settings.json``, ``assets/codex/hooks.json``);
 * ``project``: the rest of ``.claude/settings.json`` or ``.codex/hooks.json``;
 * ``local``: ``.claude/settings.local.json``;
 * ``user``: ``~/.claude/settings.json`` (or ``$CLAUDE_CONFIG_DIR``) and ``$CODEX_HOME/hooks.json``.
@@ -23,7 +23,7 @@ import agent_ready_machine as machine
 
 PROVIDER_CLAUDE = "claude"
 PROVIDER_CODEX = "codex"
-LAYER_GOLFO = "golfo-kit"
+LAYER_GOLFO = "golfo-agent-ready"
 LAYER_PROJECT = "project"
 LAYER_LOCAL = "local"
 LAYER_USER = "user"

@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   test_root="$(mktemp -d)"
   test_root="$(cd "$test_root" && pwd -P)"
   export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"
@@ -103,11 +103,11 @@ EOF
 
 # An installed plugin outside the repository, so a test can change what its content brings.
 install_engine_copy() {
-  installed_plugin="$test_root/installed/golfo-kit"
+  installed_plugin="$test_root/installed/golfo-agent-ready"
   engine_copy="$installed_plugin/skills/agent-ready-setup"
   mkdir -p "$engine_copy"
-  cp "$repository_root/plugins/golfo-kit/plugin.json" "$installed_plugin/"
-  cp -R "$repository_root/plugins/golfo-kit/.claude-plugin" "$repository_root/plugins/golfo-kit/.codex-plugin" "$installed_plugin/"
+  cp "$repository_root/plugins/golfo-agent-ready/plugin.json" "$installed_plugin/"
+  cp -R "$repository_root/plugins/golfo-agent-ready/.claude-plugin" "$repository_root/plugins/golfo-agent-ready/.codex-plugin" "$installed_plugin/"
   cp -R "$skill_dir/assets" "$skill_dir/scripts" "$skill_dir/SKILL.md" "$engine_copy/"
   copy_content_pack
   # The pairs of this suite are whole files: verify-changes.md stays prose here, so it is one document.

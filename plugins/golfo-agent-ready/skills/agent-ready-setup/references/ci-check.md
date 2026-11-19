@@ -127,7 +127,7 @@ jobs:
           GIT_CONFIG_VALUE_0: https://github.com/acme/
         run: |
           git clone --depth 1 https://github.com/guidomodarelli/golfo-marketplace "$RUNNER_TEMP/golfo-marketplace"
-          SKILL_DIR="$RUNNER_TEMP/golfo-marketplace/plugins/golfo-kit/skills/agent-ready-setup"
+          SKILL_DIR="$RUNNER_TEMP/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup"
           python3 "$SKILL_DIR/scripts/agent-ready" check
 ```
 
@@ -147,7 +147,7 @@ pipeline {
             CHECKOUT="$(mktemp -d)"
             trap 'rm -rf "$CHECKOUT"' EXIT
             git clone --depth 1 https://github.com/guidomodarelli/golfo-marketplace "$CHECKOUT/golfo-marketplace"
-            SKILL_DIR="$CHECKOUT/golfo-marketplace/plugins/golfo-kit/skills/agent-ready-setup"
+            SKILL_DIR="$CHECKOUT/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup"
             export GIT_CONFIG_COUNT=1
             export GIT_CONFIG_KEY_0="url.https://oauth2:${PACKS_TOKEN}@git.example.com/.insteadOf"
             export GIT_CONFIG_VALUE_0="https://git.example.com/"
@@ -167,7 +167,7 @@ Cualquier otro proveedor, con shell y los códigos de salida:
 CHECKOUT="$(mktemp -d)"
 trap 'rm -rf "$CHECKOUT"' EXIT
 git clone --depth 1 https://github.com/guidomodarelli/golfo-marketplace "$CHECKOUT/golfo-marketplace" || exit 1
-SKILL_DIR="$CHECKOUT/golfo-marketplace/plugins/golfo-kit/skills/agent-ready-setup"
+SKILL_DIR="$CHECKOUT/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup"
 
 python3 "$SKILL_DIR/scripts/agent-ready" check --json > agent-ready-check.json
 check_status=$?

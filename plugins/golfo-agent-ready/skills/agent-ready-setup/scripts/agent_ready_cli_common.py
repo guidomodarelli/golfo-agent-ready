@@ -206,7 +206,7 @@ def write_layer(arguments, change):
 
 
 def version_text():
-    """golfo-kit version of this installation."""
+    """golfo-agent-ready version of this installation."""
     return f"{CLI_NAME} {plugin_version(SKILL_ROOT) or 'unknown version'}"
 
 

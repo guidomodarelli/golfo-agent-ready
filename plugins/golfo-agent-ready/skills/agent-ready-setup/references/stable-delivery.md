@@ -67,7 +67,7 @@ Sin el preset, el repositorio sigue en `auto`, como siempre: es opt-in por repos
 
 ## 5. Qué sigue actualizándose solo
 
-El motor (los scripts y hooks de agent-ready-setup) nunca se fija: sigue al plugin golfo-kit
+El motor (los scripts y hooks de agent-ready-setup) nunca se fija: sigue al plugin golfo-agent-ready
 instalado en la máquina. Por eso `--from-lock` deja que los archivos del motor sigan al plugin y
 solo los cuenta. Si una fuente declara `minEngine` mayor que el motor instalado, el apply falla
 antes de escribir y dice qué versión del plugin instalar.

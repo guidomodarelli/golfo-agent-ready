@@ -6,7 +6,7 @@ same request but each solve a different part are complementary, and that is fine
 asks the provider to tell the two apart and reports only the competing pairs, with the phrase
 they share and how they differ.
 
-Only pairs of different profiles where one skill comes from a pack are reviewed: golfo-kit keeps
+Only pairs of different profiles where one skill comes from a pack are reviewed: golfo-agent-ready keeps
 its own skills apart where they are written. A pair a profile declares in ``complements``
 ("<profile>:skills/<name>") is never reviewed. The review runs through harness-review.py's provider
 call and the review cache, under its own check, so a pair already reviewed is not paid twice.

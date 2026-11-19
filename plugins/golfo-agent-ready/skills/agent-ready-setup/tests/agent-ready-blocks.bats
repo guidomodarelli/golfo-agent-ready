@@ -7,7 +7,7 @@ bats_require_minimum_version 1.5.0
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   test_root="$(mktemp -d)"
   test_root="$(cd "$test_root" && pwd -P)"
   export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"

@@ -64,8 +64,8 @@ from agent_ready_packs import (
     resolve_remote_ref,
 )
 
-PLUGIN_RELATIVE_PATH = "plugins/golfo-kit"
-SKILL_RELATIVE_PATH = "plugins/golfo-kit/skills/agent-ready-setup"
+PLUGIN_RELATIVE_PATH = "plugins/golfo-agent-ready"
+SKILL_RELATIVE_PATH = "plugins/golfo-agent-ready/skills/agent-ready-setup"
 PLUGIN_MANIFESTS = ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 # Assets of the engine that a projection writes too (hooks, settings, CI files): they follow the installed
 # plugin, never the revision of the content, so a new engine is not a new release of the content.

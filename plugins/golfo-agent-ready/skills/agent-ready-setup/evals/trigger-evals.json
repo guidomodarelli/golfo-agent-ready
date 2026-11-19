@@ -28,7 +28,7 @@
     "should_trigger": true
   },
   {
-    "query": "agregamos el pack de la empresa en sources.packs del agent-ready.json y no sé si la golfo-kit que tengo instalada alcanza para aplicarlo",
+    "query": "agregamos el pack de la empresa en sources.packs del agent-ready.json y no sé si el golfo-agent-ready que tengo instalado alcanza para aplicarlo",
     "should_trigger": true
   },
   {
@@ -52,7 +52,7 @@
     "should_trigger": false
   },
   {
-    "query": "instalá el plugin golfo-kit en mi Claude Code, ya agregué el marketplace pero no me aparece",
+    "query": "instalá el plugin golfo-agent-ready en mi Claude Code, ya agregué el marketplace pero no me aparece",
     "should_trigger": false
   },
   {

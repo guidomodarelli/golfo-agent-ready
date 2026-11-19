@@ -51,9 +51,9 @@ PYTHON_VERSION_PATTERN = re.compile(r"Python (\d+)\.(\d+)")
 HOOK_SCRIPTS_DIRECTORY = ".agents/hooks/"
 # Where each provider reads the hooks that an apply merges.
 PROVIDER_HOOK_FILES = {"claude": ".claude/settings.json", "codex": ".codex/hooks.json"}
-# How each provider updates the golfo-kit plugin, the engine.
-ENGINE_UPDATE_COMMANDS = ("claude plugin update golfo-kit@golfo-marketplace", "codex plugin marketplace upgrade golfo-marketplace",
-                          "hermes plugins update golfo-kit")
+# How each provider updates the golfo-agent-ready plugin, the engine.
+ENGINE_UPDATE_COMMANDS = ("claude plugin update golfo-agent-ready@golfo-marketplace", "codex plugin marketplace upgrade golfo-marketplace",
+                          "hermes plugins update golfo-agent-ready")
 
 
 def check(name, status, detail, fix=None):
@@ -189,7 +189,7 @@ def check_sources(project, configuration, offline):
 
 def engine_update_fix(required_version):
     """How to get an engine new enough: that plugin version, or the newest one when none is named."""
-    target = f"the golfo-kit plugin {required_version} or newer" if required_version else "the newest golfo-kit plugin"
+    target = f"the golfo-agent-ready plugin {required_version} or newer" if required_version else "the newest golfo-agent-ready plugin"
     return f"install {target}: {', or '.join(ENGINE_UPDATE_COMMANDS)}"
 
 
@@ -202,7 +202,7 @@ def engine_requirement_check(requirement, installed_version):
                else "fix the catalog it names")
         return check(name, CHECK_MISSING, requirement["problem"], fix)
     if requirement["minEngine"]:
-        return check(name, CHECK_OK, f"{label} needs golfo-kit {requirement['minEngine']} or newer; this is {installed_version}")
+        return check(name, CHECK_OK, f"{label} needs golfo-agent-ready {requirement['minEngine']} or newer; this is {installed_version}")
     return check(name, CHECK_OK, f"{label} declares no minimum engine")
 
 
@@ -293,7 +293,7 @@ def doctor_checks(project, offline):
         check_bash(),
         check_python(),
         check_provider_cli(providers),
-        check("engine", CHECK_OK, f"golfo-kit {plugin_version(SKILL_ROOT) or 'with an unknown version'}"),
+        check("engine", CHECK_OK, f"golfo-agent-ready {plugin_version(SKILL_ROOT) or 'with an unknown version'}"),
         configuration_check,
         *check_sources(project, configuration, offline),
         *check_engine_requirements(project, configuration, offline),

@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   cli="$skill_dir/scripts/agent-ready"
   example_pack="$skill_dir/assets/examples/acme-profile-pack"
   test_root="$(mktemp -d)"
@@ -607,7 +607,7 @@ PY
   [ "$status" -eq 1 ]
   grep -Fq -- "(AGENT_READY_SETUP_CONTENT_DIR) needs the agent-ready-setup engine 99.0.0 or newer" <<< "$output"
   grep -Fq -- "pack 'acme' needs the agent-ready-setup engine 98.0.0 or newer" <<< "$output"
-  grep -Fq -- "fix: install the golfo-kit plugin 98.0.0 or newer: claude plugin update golfo-kit@golfo-marketplace" <<< "$output"
+  grep -Fq -- "fix: install the golfo-agent-ready plugin 98.0.0 or newer: claude plugin update golfo-agent-ready@golfo-marketplace" <<< "$output"
   grep -Fq -- "2 problems" <<< "$stderr"
   run_cli doctor --offline --json
   [ "$(json_value "$output" '[check["name"] + ":" + check["status"] for check in data["checks"] if check["name"].startswith(("content", "pack"))]')" = "['content golfo:missing', 'pack acme:missing']" ]
@@ -623,7 +623,7 @@ PY
   printf '%s\n' '{"schemaVersion": 9, "name": "acme", "profiles": {"team": {"kind": "capability", "assets": "profiles/team"}}}' > packs/acme/agent-ready-pack.json
   run_cli doctor --offline
   [ "$status" -eq 1 ]
-  grep -Fq -- "fix: install the newest golfo-kit plugin: claude plugin update golfo-kit@golfo-marketplace" <<< "$output"
+  grep -Fq -- "fix: install the newest golfo-agent-ready plugin: claude plugin update golfo-agent-ready@golfo-marketplace" <<< "$output"
   printf '%s\n' '{"schemaVersion": 1, "name": "acme", "minEngine": "soon", "profiles": {}}' > packs/acme/agent-ready-pack.json
   run_cli doctor --offline
   [ "$status" -eq 1 ]
@@ -640,7 +640,7 @@ PY
   export AGENT_READY_SETUP_CONTENT_DIR="$content_dir"
   run_cli doctor --offline --json
   [ "$status" -eq 1 ]
-  [ "$(json_value "$output" '[check["fix"] for check in data["checks"] if check["name"] == "content golfo"][0].split(":")[0]')" = "install the newest golfo-kit plugin" ]
+  [ "$(json_value "$output" '[check["fix"] for check in data["checks"] if check["name"] == "content golfo"][0].split(":")[0]')" = "install the newest golfo-agent-ready plugin" ]
   run_cli apply --stack node
   [ "$status" -ne 0 ]
   grep -Fq -- "uses catalog schemaVersion 9, and this engine" <<< "$stderr"

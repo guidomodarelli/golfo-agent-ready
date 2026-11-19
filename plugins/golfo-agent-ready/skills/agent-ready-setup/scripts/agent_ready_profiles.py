@@ -413,7 +413,7 @@ def ci_profile_of(catalog, project_root):
     name = CI_PROFILE_PREFIX + provider
     if catalog["profiles"].get(name, {}).get("kind") != CI_PROFILE_KIND:
         raise ProfileError(f"{CI_PROVIDER_KEY}: {provider} needs the profile '{name}', which this engine does not "
-                           "have; update the golfo-kit plugin or choose another provider")
+                           "have; update the golfo-agent-ready plugin or choose another provider")
     return name
 
 

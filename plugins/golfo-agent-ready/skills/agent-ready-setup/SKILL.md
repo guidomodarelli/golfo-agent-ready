@@ -9,18 +9,19 @@ description: >-
   en cada apply y ofrece status y plan sin escrituras. Usar cuando usuario diga "configurar agent ready", "setup
   agent ready", "bootstrap claude", "bootstrap codex", "inicializar configuración
   de agentes", "quiero ser agent ready", "make this repo agent ready", pida pasar
-  Agent Ready Score, o pregunte qué versión de las rules usa el repo, si la golfo-kit
-  instalada alcanza para el contenido o un pack, qué cambiaría
+  Agent Ready Score, o pregunte qué versión de las rules usa el repo, si el plugin golfo-agent-ready
+  instalado alcanza para el contenido o un pack, qué cambiaría
   una actualización de agent-ready-setup o por qué un asset quedó en conflicto, o pida
   sacar agent-ready-setup del repo, saber por qué sus hooks no sincronizan o aceptar o
   descartar un hallazgo de sus revisiones de IA.
 license: MIT
 metadata:
-  version: "1.70.0"
+  version: "1.71.0"
   author: "guponce"
   category: "developer-experience"
   tags: "agent-ready, multi-provider, claude-code, codex, bootstrap, setup, scaffold, context-optimized-v1.20.1"
   command: "/agent-ready-setup"
+  plugin-dependencies: "golfo-engineering"
 ---
 
 # Agent Ready Setup
@@ -109,7 +110,7 @@ completo, tabla de decisiones y límites:
 
 ## Compatibilidad entre agentes
 
-La configuración que genera esta skill es para **Claude Code y Codex**; Hermes no es un provider de destino (excepción explícita a la paridad de providers). `resolve-provider.sh` infiere el provider por la ruta de instalación (`~/.claude`, `$CODEX_HOME` o `CLAUDE_PLUGIN_ROOT`). Desde una instalación de Hermes (`$HERMES_HOME`, `~/.hermes` o `%LOCALAPPDATA%\hermes` en Windows, por ejemplo `$HERMES_HOME/plugins/golfo-kit/skills/agent-ready-setup`) usa el único CLI de provider presente en `PATH` (`claude` o `codex`), que es el que hará el upgrade del marketplace y la revisión de instrucciones. Si están los dos, termina con error: preguntá al usuario cuál usar (con `clarify` en Hermes) y relanzá con `AGENT_READY_SETUP_ACTIVE_PROVIDER=claude|codex`, nunca adivinado; si no hay ninguno, reportalo. En todos los casos, informar en `Limitaciones del agente` que no se generó configuración para Hermes. Ver [`agent-capabilities.md`](../../references/agent-capabilities.md) para las rutas de cada agente.
+La configuración que genera esta skill es para **Claude Code y Codex**; Hermes no es un provider de destino (excepción explícita a la paridad de providers). `resolve-provider.sh` infiere el provider por la ruta de instalación (`~/.claude`, `$CODEX_HOME` o `CLAUDE_PLUGIN_ROOT`). Desde una instalación de Hermes (`$HERMES_HOME`, `~/.hermes` o `%LOCALAPPDATA%\hermes` en Windows, por ejemplo `$HERMES_HOME/plugins/golfo-agent-ready/skills/agent-ready-setup`) usa el único CLI de provider presente en `PATH` (`claude` o `codex`), que es el que hará el upgrade del marketplace y la revisión de instrucciones. Si están los dos, termina con error: preguntá al usuario cuál usar (con `clarify` en Hermes) y relanzá con `AGENT_READY_SETUP_ACTIVE_PROVIDER=claude|codex`, nunca adivinado; si no hay ninguno, reportalo. En todos los casos, informar en `Limitaciones del agente` que no se generó configuración para Hermes. Ver [`agent-capabilities.md`](../../references/agent-capabilities.md) para las rutas de cada agente.
 
 ## Step 1 — Locate SKILL_DIR
 
@@ -230,7 +231,7 @@ Cualquier proyecto, personal o de empresa, puede sumar profiles propios con `sou
 manifest: un pack en Git o una carpeta local. Agregar una fuente solo los hace disponibles: se seleccionan
 por nombre con namespace (`acme/kafka-interno`). Un pack agrega capabilities, bundles (un profile
 `kind: bundle` que solo agrupa otros por `requires`, como `acme/backend`) y stacks primarios propios para
-tecnologías que golfo-kit no tiene (`beam/elixir` en `assets/examples/elixir-stack-pack/`), con su detección
+tecnologías que golfo-agent-ready no tiene (`beam/elixir` en `assets/examples/elixir-stack-pack/`), con su detección
 y su sección de `AGENTS.md`. Un repo sin código usa el mismo mecanismo: `assets/examples/estudio-juridico-pack/`
 publica un stack de dominio que se detecta por carpetas (`actas/**`) y una capability con rules y una
 skill para redactar actas, sin `software-development`.
@@ -435,7 +436,7 @@ Mostrar output del script sin alterarlo. En respuestas documentales, enumerar ad
 - **Profile packs:** los assets de cada profile seleccionado de `sources.packs`, con los paths que publique su pack bajo `rules/`, `skills/`, `agents/` y `commands/`.
 - **Estado del repo:** `.agents/agent-ready.json` (manifest) y `.agents/agent-ready.lock.json` (lockfile). `assets/ci/profiles.json` (los profiles de CI), `assets/providers.json`, `assets/repo-facts.json` (señales de las rules contra el repo), `assets/formatters.json` (formateadores de los hooks) y los schemas de `assets/config/` son catálogos internos de la skill, y `assets/examples/` guarda ejemplos para leer; ninguno se proyecta.
 
-Las skills que ya publica el plugin golfo-kit no se duplican en el catálogo de un stack: por ejemplo, el refactor de constantes se usa desde la skill `constants-refactor` del plugin y no se proyecta en `.agents/skills/`. Ningún stack publica hooks propios ni `mcp.json`: los únicos hooks proyectados son los comunes.
+Las skills que ya publican los plugins golfo-* no se duplican en el catálogo de un stack: por ejemplo, el refactor de constantes se usa desde la skill `constants-refactor` del plugin `golfo-engineering` y no se proyecta en `.agents/skills/`. Ningún stack publica hooks propios ni `mcp.json`: los únicos hooks proyectados son los comunes.
 
 Luego agregar únicamente acciones aplicables, usando estas etiquetas:
 
