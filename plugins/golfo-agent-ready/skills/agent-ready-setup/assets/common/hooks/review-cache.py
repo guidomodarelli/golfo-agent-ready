@@ -229,7 +229,7 @@ def unit_key(check, version, provider, model, engine, contents):
 
 
 def engine_version(project_root):
-    """The golfo-kit version that last applied the repository, or none before the first apply."""
+    """The golfo-agent-ready version that last applied the repository, or none before the first apply."""
     try:
         with open(os.path.join(project_root, LOCK_FILE_RELATIVE_PATH), encoding="utf-8") as file_handle:
             return str(json.load(file_handle).get("generator", {}).get("version") or "none")

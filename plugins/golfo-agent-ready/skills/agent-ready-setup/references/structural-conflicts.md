@@ -138,8 +138,8 @@ modelo. Pasa, por ejemplo, con una rule gestionada que dice Vitest y una propia 
 
 ## 4. Hooks, permisos y settings
 
-`agent-ready plan` compara las capas que lee cada provider: lo que mergea golfo-kit
-(`.claude/settings.json (golfo-kit)`, `.codex/hooks.json (golfo-kit)`), el resto de esos archivos
+`agent-ready plan` compara las capas que lee cada provider: lo que mergea golfo-agent-ready
+(`.claude/settings.json (golfo-agent-ready)`, `.codex/hooks.json (golfo-agent-ready)`), el resto de esos archivos
 del proyecto, `.claude/settings.local.json` y la configuración del usuario (`~/.claude/settings.json`,
 `$CODEX_HOME/hooks.json`). Solo lee; nunca escribe la configuración del usuario.
 
@@ -172,7 +172,7 @@ Tres chequeos más de `agent-ready plan`, sin IA y sin escribir nada.
 - **Paridad entre providers** (con los dos en `providers`): `plan` dice qué ve cada uno. Claude Code
   lee las rules como `.claude/rules` y carga las que tienen `paths:` solo al tocar esos archivos;
   Codex lista todas en `AGENTS.md`. Los subagentes y los comandos le llegan a Codex como skills del
-  mismo nombre. Avisa de un hook que corre en un provider y no en el otro: los de golfo-kit (salvo
+  mismo nombre. Avisa de un hook que corre en un provider y no en el otro: los de golfo-agent-ready (salvo
   los declarados propios de uno, como el relink de las vistas de `.claude`) y los del proyecto en
   `.claude/settings.json` contra `.codex/hooks.json`.
 - **Variables de entorno:** una variable que piden los servidores MCP de dos fuentes distintas, o

@@ -199,7 +199,7 @@ def conflict_pairs(project_root, entries, locked_assets, read_text, project_owne
     for own_rule in project_counterparts:
         for managed_rule in applied:
             directions.setdefault(tuple(sorted((own_rule, managed_rule))), DIRECTION_PROJECT)
-    # Rules of different profiles: a pack rule against every rule of another profile. golfo-kit's
+    # Rules of different profiles: a pack rule against every rule of another profile. golfo-agent-ready's
     # own profiles are reviewed together when they are written, so only a pack adds pairs. A rule of a
     # workspace against one of the root is a pair of two levels; two workspaces never load together.
     if is_pack_profile:

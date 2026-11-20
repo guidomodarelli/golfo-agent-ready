@@ -123,7 +123,7 @@ PY
 }
 
 marketplace_snapshot_skill_dir() {
-  printf '%s/plugins/golfo-kit/skills/%s\n' "$(marketplace_snapshot_root "$1")" "$SKILL_NAME"
+  printf '%s/plugins/golfo-agent-ready/skills/%s\n' "$(marketplace_snapshot_root "$1")" "$SKILL_NAME"
 }
 
 # Reads the plugin manifest version beside the snapshot skill; both provider
@@ -132,7 +132,7 @@ marketplace_snapshot_version() {
   local plugin_root
   local manifest
 
-  plugin_root="$(marketplace_snapshot_root "$1")/plugins/golfo-kit"
+  plugin_root="$(marketplace_snapshot_root "$1")/plugins/golfo-agent-ready"
   for manifest in "$plugin_root/.claude-plugin/plugin.json" "$plugin_root/.codex-plugin/plugin.json"; do
     if [[ -f "$manifest" ]]; then
       sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$manifest" | head -n 1
@@ -186,7 +186,7 @@ resolve_skill_dir() {
   else
     provider_root="$CODEX_HOME_DIRECTORY"
   fi
-  cache_root="$provider_root/plugins/cache/$MARKETPLACE_NAME/golfo-kit"
+  cache_root="$provider_root/plugins/cache/$MARKETPLACE_NAME/golfo-agent-ready"
 
   if [[ "$REQUESTED_SKILL_DIR" != "$cache_root"/* ]] && \
     is_valid_skill_dir "$REQUESTED_SKILL_DIR"; then
@@ -239,7 +239,7 @@ resolve_skill_dir() {
   fi
 
   if project_root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
-    candidate="$project_root/plugins/golfo-kit/skills/$SKILL_NAME"
+    candidate="$project_root/plugins/golfo-agent-ready/skills/$SKILL_NAME"
     if [[ "$candidate" != "$REQUESTED_SKILL_DIR" ]] && is_valid_skill_dir "$candidate"; then
       printf '%s\n' "$candidate"
       return 0

@@ -1,10 +1,10 @@
 """Compatibility a catalog declares: its version, the minimum engine it needs and its changelog.
 
-golfo-kit's catalog (``assets/profiles.json``) and every pack catalog (``agent-ready-pack.json``)
+golfo-agent-ready's catalog (``assets/profiles.json``) and every pack catalog (``agent-ready-pack.json``)
 can declare, all optional:
 
 - ``version``: semver of the content.
-- ``minEngine``: the oldest engine (the golfo-kit plugin that runs agent-ready-setup) with the
+- ``minEngine``: the oldest engine (the golfo-agent-ready plugin that runs agent-ready-setup) with the
   features the content uses. There is no upper bound: a newer engine keeps reading the current
   ``schemaVersion``, and an incompatible schema raises ``schemaVersion`` instead.
 - ``changes``: the changelog, ``[{"version", "summary", "breaking"?}]``.
@@ -20,7 +20,7 @@ from agent_ready_common import ProfileError
 COMPATIBILITY_KEYS = ("version", "minEngine", "changes")
 CHANGE_KEYS = ("version", "summary", "breaking")
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
-ENGINE_PLUGIN = "golfo-kit"
+ENGINE_PLUGIN = "golfo-agent-ready"
 
 
 class EngineRequirementError(ProfileError):

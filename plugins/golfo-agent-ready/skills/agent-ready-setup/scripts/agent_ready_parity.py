@@ -15,7 +15,7 @@ import agent_ready_settings_conflicts as settings_conflicts
 
 PROVIDER_CLAUDE = "claude"
 PROVIDER_CODEX = "codex"
-# Hook events of the golfo-kit templates that only one provider has, on purpose, and why.
+# Hook events of the golfo-agent-ready templates that only one provider has, on purpose, and why.
 PROVIDER_SPECIFIC_HOOK_EVENTS = {
     (PROVIDER_CLAUDE, "UserPromptSubmit"): "relinks the hard-link views of .claude, which Codex does not read",
     (PROVIDER_CLAUDE, "PreCompact"): "reviews what the user taught before a compaction, an event Codex does not have",
@@ -58,7 +58,7 @@ def provider_views(rule_count, scoped_rule_count, entries):
 
 
 def hook_differences(project_root, skill_dir, with_user=True):
-    """Hooks one provider runs and the other does not: the golfo-kit templates (except the events
+    """Hooks one provider runs and the other does not: the golfo-agent-ready templates (except the events
     declared provider-specific there) and the project's own hooks.
 
     A hook is its event and its command without the --provider it passes: the same command on
@@ -80,7 +80,7 @@ def hook_differences(project_root, skill_dir, with_user=True):
             for (event, neutral), (command, file) in sorted(hooks[provider].items()):
                 if (event, neutral) in hooks[other]:
                     continue
-                # Only golfo-kit declares hooks that belong to one provider; the project's are always compared.
+                # Only golfo-agent-ready declares hooks that belong to one provider; the project's are always compared.
                 if layer_name == settings_conflicts.LAYER_GOLFO and (provider, event) in PROVIDER_SPECIFIC_HOOK_EVENTS:
                     continue
                 differences.append({"provider": provider, "missing": other, "event": event, "command": command,

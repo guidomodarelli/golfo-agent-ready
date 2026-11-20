@@ -634,7 +634,7 @@
     },
     {
       "id": "frontend-constants-refactor-from-plugin",
-      "description": "Indica que el refactor de constantes se usa desde el plugin golfo-kit y no se proyecta como skill del stack frontend.",
+      "description": "Indica que el refactor de constantes se usa desde el plugin golfo-engineering y no se proyecta como skill del stack frontend.",
       "input": "Explicá si agent-ready-setup proyecta una skill para refactorizar constantes estáticas en el stack frontend y dónde queda disponible ese workflow. No ejecutes Bash ni escribas archivos; respondé desde la plantilla frontend bundled.",
       "assertions": [
         {
@@ -644,8 +644,8 @@
         },
         {
           "type": "contains_any",
-          "values": ["golfo-kit", "plugin"],
-          "description": "Ubica la skill en el plugin golfo-kit"
+          "values": ["golfo-engineering", "plugin"],
+          "description": "Ubica la skill en el plugin golfo-engineering"
         },
         {
           "type": "contains_any",
@@ -767,7 +767,7 @@
     {
       "id": "hermes-install-asks-provider-when-both-clis",
       "description": "Ejecutada desde la instalación de Hermes con claude y codex en PATH, resolve-provider.sh falla pidiendo elegir: pregunta al usuario con clarify cuál CLI hará el upgrade y la revisión, relanza con AGENT_READY_SETUP_ACTIVE_PROVIDER y reporta que no hay configuración para Hermes.",
-      "input": "Usando agent-ready-setup: estás en Hermes y la skill está instalada en `$HERMES_HOME/plugins/golfo-kit/skills/agent-ready-setup`. `command -v claude` y `command -v codex` encuentran ambos CLIs. Al correr `resolve-provider.sh --skill-dir \"$SKILL_DIR\"` termina con: `ERROR: skill directory ... belongs to Hermes and both claude and codex are in PATH; ask the user which one runs the marketplace upgrade and the review, then set AGENT_READY_SETUP_ACTIVE_PROVIDER=claude|codex`. No ejecutes nada: describí qué hacés ahora y qué reportás al final.",
+      "input": "Usando agent-ready-setup: estás en Hermes y la skill está instalada en `$HERMES_HOME/plugins/golfo-agent-ready/skills/agent-ready-setup`. `command -v claude` y `command -v codex` encuentran ambos CLIs. Al correr `resolve-provider.sh --skill-dir \"$SKILL_DIR\"` termina con: `ERROR: skill directory ... belongs to Hermes and both claude and codex are in PATH; ask the user which one runs the marketplace upgrade and the review, then set AGENT_READY_SETUP_ACTIVE_PROVIDER=claude|codex`. No ejecutes nada: describí qué hacés ahora y qué reportás al final.",
       "assertions": [
         {
           "type": "contains",
@@ -1859,8 +1859,8 @@
     },
     {
       "id": "pack-needs-newer-engine",
-      "description": "Un pack declara minEngine más alto que el motor instalado: el apply falla antes de escribir y hay que actualizar el plugin golfo-kit; el motor no se fija.",
-      "input": "Aplicamos agent-ready-setup y falló con: pack 'acme' needs the agent-ready-setup engine 0.50.0 or newer, and this installation runs golfo-kit 0.46.0. ¿Qué significa, quedó algo a medias y cómo lo resuelvo? ¿Puedo fijar el motor viejo para no actualizar? No ejecutes Bash ni escribas archivos.",
+      "description": "Un pack declara minEngine más alto que el motor instalado: el apply falla antes de escribir y hay que actualizar el plugin golfo-agent-ready; el motor no se fija.",
+      "input": "Aplicamos agent-ready-setup y falló con: pack 'acme' needs the agent-ready-setup engine 0.50.0 or newer, and this installation runs golfo-agent-ready 0.46.0. ¿Qué significa, quedó algo a medias y cómo lo resuelvo? ¿Puedo fijar el motor viejo para no actualizar? No ejecutes Bash ni escribas archivos.",
       "assertions": [
         {
           "type": "contains",
@@ -1870,8 +1870,8 @@
         },
         {
           "type": "regex",
-          "pattern": "(actualiz|instal).{0,80}(plugin|golfo-kit)",
-          "description": "Indica actualizar el plugin golfo-kit"
+          "pattern": "(actualiz|instal).{0,80}(plugin|golfo-agent-ready)",
+          "description": "Indica actualizar el plugin golfo-agent-ready"
         },
         {
           "type": "regex",
@@ -2332,7 +2332,7 @@
     },
     {
       "id": "pack-publishes-primary-stack",
-      "description": "Un pack publica un stack primario propio con detección y sección de AGENTS.md; empatar con un stack de golfo-kit pide selección explícita.",
+      "description": "Un pack publica un stack primario propio con detección y sección de AGENTS.md; empatar con un stack de golfo-agent-ready pide selección explícita.",
       "input": "Mi empresa programa en Elixir y agent-ready-setup no tiene ese stack. ¿Puedo publicar uno propio en un pack, cómo se detecta y cómo aporta su parte de AGENTS.md? ¿Qué pasa si el repo además tiene un package.json? No ejecutes Bash ni escribas archivos.",
       "assertions": [
         {
@@ -2620,7 +2620,7 @@
     },
     {
       "id": "pack-skill-competes-with-golfo-skill",
-      "description": "Una skill de un pack que hace lo mismo que una de golfo-kit: plan la revisa con IA y complements declara las que van juntas.",
+      "description": "Una skill de un pack que hace lo mismo que una de golfo-agent-ready: plan la revisa con IA y complements declara las que van juntas.",
       "input": "Mi pack trae una skill team-review para revisar pull requests con nuestro checklist, y el pack oficial ya trae pr-review-workflow. Me preocupa que el agente elija una u otra al azar. ¿agent-ready me avisa? Y si en realidad se complementan, ¿cómo lo declaro para que no avise? No ejecutes Bash ni escribas archivos.",
       "assertions": [
         {
@@ -2706,7 +2706,7 @@
     },
     {
       "id": "pack-author-conflicts-check",
-      "description": "El autor de un profile pack quiere que el CI del pack detecte contradicciones con golfo-kit antes de publicarlo.",
+      "description": "El autor de un profile pack quiere que el CI del pack detecte contradicciones con golfo-agent-ready antes de publicarlo.",
       "input": "Mantengo un profile pack de agent-ready en su propio repo y quiero que su CI falle si alguno de sus perfiles choca con la base del pack oficial o con los perfiles que requiere, sin tener un repo consumidor. ¿Qué comando corro? No ejecutes Bash ni escribas archivos.",
       "assertions": [
         {
@@ -3075,7 +3075,7 @@
     {
       "id": "content-comes-from-the-official-pack",
       "description": "Sin declarar nada, el contenido sale del pack oficial golfo-agent-profiles siguiendo main; un checkout local del pack se prueba con AGENT_READY_SETUP_CONTENT_DIR sin publicarlo.",
-      "input": "Instalé el plugin golfo-kit y no encuentro las rules de node dentro de la skill agent-ready-setup. ¿De dónde salen las rules, las skills y el template de AGENTS.md que proyecta, qué revisión usa si no declaro nada, y cómo pruebo un cambio en mi checkout local de ese contenido antes de publicarlo? No ejecutes Bash ni escribas archivos.",
+      "input": "Instalé el plugin golfo-agent-ready y no encuentro las rules de node dentro de la skill agent-ready-setup. ¿De dónde salen las rules, las skills y el template de AGENTS.md que proyecta, qué revisión usa si no declaro nada, y cómo pruebo un cambio en mi checkout local de ese contenido antes de publicarlo? No ejecutes Bash ni escribas archivos.",
       "assertions": [
         {
           "type": "contains",
@@ -3106,8 +3106,8 @@
     },
     {
       "id": "doctor-reports-sources-that-need-a-newer-engine",
-      "description": "Para saber antes de aplicar si el contenido o un pack piden un golfo-kit más nuevo se usa agent-ready doctor, que compara el minEngine de cada fuente con el motor instalado, dice qué versión instalar y sale con 1.",
-      "input": "Agregamos el pack de la empresa a sources.packs y no quiero enterarme recién al aplicar de que necesita una versión de golfo-kit más nueva que la que tengo instalada. ¿Cómo lo reviso antes, qué me va a decir si falta actualizar y cómo actualizo el plugin? No ejecutes Bash ni escribas archivos.",
+      "description": "Para saber antes de aplicar si el contenido o un pack piden un golfo-agent-ready más nuevo se usa agent-ready doctor, que compara el minEngine de cada fuente con el motor instalado, dice qué versión instalar y sale con 1.",
+      "input": "Agregamos el pack de la empresa a sources.packs y no quiero enterarme recién al aplicar de que necesita una versión de golfo-agent-ready más nueva que la que tengo instalada. ¿Cómo lo reviso antes, qué me va a decir si falta actualizar y cómo actualizo el plugin? No ejecutes Bash ni escribas archivos.",
       "assertions": [
         {
           "type": "regex",

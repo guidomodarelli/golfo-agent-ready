@@ -3,7 +3,7 @@
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   test_root="$(mktemp -d)"
   test_root="$(cd "$test_root" && pwd -P)"
   export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"
@@ -976,7 +976,7 @@ plan_text() {
   run env -u CLAUDE_CONFIG_DIR HOME="$test_root/home" python3 "$skill_dir/scripts/agent-ready-state.py" plan --project "$project_dir" --skill-dir "$skill_dir" --profiles node
   [ "$status" -eq 0 ]
   [[ "$output" == *"! permission Bash(npm run *): allowed in .claude/settings.json and denied in ~/.claude/settings.json; Claude Code applies the deny"* ]]
-  [[ "$output" == *"~ claude hook SessionStart \`bash .agents/hooks/sync-marketplace.sh --provider claude\` is registered in .claude/settings.json (golfo-kit) and ~/.claude/settings.json"* ]]
+  [[ "$output" == *"~ claude hook SessionStart \`bash .agents/hooks/sync-marketplace.sh --provider claude\` is registered in .claude/settings.json (golfo-agent-ready) and ~/.claude/settings.json"* ]]
   [[ "$output" == *"~ claude PostToolUse runs two formatters that can rewrite the same files: prettier (.claude/settings.json) and biome (.claude/settings.local.json)"* ]]
 
   # Different matchers never touch the same files; each check turns off on its own.
@@ -1001,7 +1001,7 @@ plan_text() {
   [[ "$output" == *"Providers: Claude Code sees "*" rules ("*" only for their paths)"*"; Codex sees "*" rules in AGENTS.md and "*" skills"* ]]
   [[ "$output" == *"~ claude runs the PostToolUse hook \`npm run lint\` (.claude/settings.json) and codex does not"* ]]
   [[ "$output" == *"~ .github/workflows/own.yml already runs the Agent Ready check; the managed .github/workflows/agent-ready.yml runs it again"* ]]
-  # The golfo-kit hooks of each provider match, except the ones declared for one provider.
+  # The golfo-agent-ready hooks of each provider match, except the ones declared for one provider.
   [[ "$output" != *"runs the SessionStart hook"* ]]
   [[ "$output" != *"UserPromptSubmit"* ]]
 

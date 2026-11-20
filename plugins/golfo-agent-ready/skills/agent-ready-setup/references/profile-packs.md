@@ -105,7 +105,7 @@ pueden declarar tres campos opcionales (en el contenido, `version` es obligatori
 ```
 
 - `version` es la versión semver del contenido.
-- `minEngine` es la versión más vieja del motor (el plugin golfo-kit que corre agent-ready-setup)
+- `minEngine` es la versión más vieja del motor (el plugin golfo-agent-ready que corre agent-ready-setup)
   que tiene lo que el contenido usa. No hay tope: el motor nunca se fija y un motor más nuevo sigue
   aplicando. Con un motor más viejo, el apply, el plan o el status fallan antes de escribir y dicen
   qué versión del plugin instalar. `agent-ready doctor` lo avisa antes, para el contenido y para cada

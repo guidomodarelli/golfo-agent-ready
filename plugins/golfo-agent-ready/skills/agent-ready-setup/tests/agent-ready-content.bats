@@ -8,7 +8,7 @@ bats_require_minimum_version 1.5.0
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   cli="$skill_dir/scripts/agent-ready"
   test_root="$(mktemp -d)"
   test_root="$(cd "$test_root" && pwd -P)"
@@ -359,10 +359,10 @@ PY
 
 @test "a new engine whose catalog only changes a CI profile composes the content again" {
   # An installed engine that tests can change: the plugin, with the skill without its tests.
-  engine_plugin="$test_root/engine/golfo-kit"
+  engine_plugin="$test_root/engine/golfo-agent-ready"
   mkdir -p "$engine_plugin/skills"
-  cp -R "$repository_root/plugins/golfo-kit/plugin.json" "$repository_root/plugins/golfo-kit/.claude-plugin" \
-    "$repository_root/plugins/golfo-kit/.codex-plugin" "$engine_plugin/"
+  cp -R "$repository_root/plugins/golfo-agent-ready/plugin.json" "$repository_root/plugins/golfo-agent-ready/.claude-plugin" \
+    "$repository_root/plugins/golfo-agent-ready/.codex-plugin" "$engine_plugin/"
   cp -R "$skill_dir" "$engine_plugin/skills/agent-ready-setup"
   rm -rf "$engine_plugin/skills/agent-ready-setup/tests" "$engine_plugin/skills/agent-ready-setup/evals"
   engine_cli="$engine_plugin/skills/agent-ready-setup/scripts/agent-ready"

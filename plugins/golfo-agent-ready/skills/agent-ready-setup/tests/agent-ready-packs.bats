@@ -5,7 +5,7 @@
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   example_pack="$skill_dir/assets/examples/acme-profile-pack"
   test_root="$(mktemp -d)"
   test_root="$(cd "$test_root" && pwd -P)"
@@ -991,7 +991,7 @@ PY
   run_bootstrap
   [ "$status" -ne 0 ]
   [[ "$output" == *"pack 'acme' needs the agent-ready-setup engine 99.0.0 or newer"* ]]
-  [[ "$output" == *"install the golfo-kit plugin 99.0.0 or newer"* ]]
+  [[ "$output" == *"install the golfo-agent-ready plugin 99.0.0 or newer"* ]]
   [ "$(tree_fingerprint)" = "$before" ]
 }
 
@@ -1003,7 +1003,7 @@ PY
   run_bootstrap
   [ "$status" -ne 0 ]
   [[ "$output" == *"pack 'acme' uses catalog schemaVersion 2"* ]]
-  [[ "$output" == *"reads up to 1: update the golfo-kit plugin"* ]]
+  [[ "$output" == *"reads up to 1: update the golfo-agent-ready plugin"* ]]
 }
 
 @test "a pack with an invalid changelog is rejected and a met minEngine applies" {

@@ -1,7 +1,7 @@
 """Nested targets: the block a profile publishes in the AGENTS.md of one folder of the repository.
 
 Many instructions belong to a folder, not to the repository: the routes of a Next.js App Router
-under app/, the handlers of a BFF under src/server/, one Gradle module. A profile, of golfo-kit or of
+under app/, the handlers of a BFF under src/server/, one Gradle module. A profile, of golfo-agent-ready or of
 a pack, declares each such target in its catalog entry and publishes the block in its asset tree:
 
     "nested": {"app-router": {"candidates": ["app", "src/app"]}}   ->   nested/app-router.md

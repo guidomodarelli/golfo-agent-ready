@@ -79,7 +79,7 @@
       }
     },
     "hooks": {
-      "description": "Hooks de golfo-kit, del proyecto, locales y del usuario que chocan: el mismo hook registrado en dos capas, que corre dos veces, o dos formateadores en el mismo evento con matchers que se pisan.",
+      "description": "Hooks de golfo-agent-ready, del proyecto, locales y del usuario que chocan: el mismo hook registrado en dos capas, que corre dos veces, o dos formateadores en el mismo evento con matchers que se pisan.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -91,7 +91,7 @@
       }
     },
     "permissions": {
-      "description": "Un patrón de permisos de Claude Code que una capa (golfo-kit, proyecto, local o usuario) permite y otra prohíbe.",
+      "description": "Un patrón de permisos de Claude Code que una capa (golfo-agent-ready, proyecto, local o usuario) permite y otra prohíbe.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

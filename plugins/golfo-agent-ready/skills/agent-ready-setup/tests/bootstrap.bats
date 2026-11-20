@@ -2,7 +2,7 @@
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   test_root="$(mktemp -d)"
   # Native Windows symlinks under Git Bash (needs Developer Mode); ignored elsewhere.
   export MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict"
@@ -2007,7 +2007,7 @@ EOF
 # bats test_tags=area:skill-source
 @test "bootstrap re-resolves replaced versioned marketplace cache after upgrade" {
   fake_bin="$test_root/bin"
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-kit"
+  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
   old_source="$cache_root/1.0.0/skills/agent-ready-setup"
   updated_source="$cache_root/2.0.0/skills/agent-ready-setup"
   mkdir -p "$old_source" "$updated_source"
@@ -2033,12 +2033,12 @@ EOF
 # bats test_tags=area:skill-source
 @test "bootstrap ignores higher versions from another plugin cache" {
   cache_root="$test_root/.claude/plugins/cache/golfo-marketplace"
-  target_source="$cache_root/golfo-kit/1.9.0/skills/agent-ready-setup"
+  target_source="$cache_root/golfo-agent-ready/1.9.0/skills/agent-ready-setup"
   unrelated_source="$cache_root/other-plugin/99.0.0/skills/agent-ready-setup"
   mkdir -p "$target_source" "$unrelated_source"
   cp -R "$skill_dir"/. "$target_source"/
   cp -R "$skill_dir"/. "$unrelated_source"/
-  printf '%s\n' '# golfo-kit template' >> "$target_source/assets/common/hooks/check-harness-consistency.sh"
+  printf '%s\n' '# golfo-agent-ready template' >> "$target_source/assets/common/hooks/check-harness-consistency.sh"
   printf '%s\n' '# unrelated template' >> "$unrelated_source/assets/common/hooks/check-harness-consistency.sh"
   cat > "$target_source/scripts/merge-instructions.sh" <<'EOF'
 #!/bin/bash
@@ -2053,14 +2053,14 @@ EOF
       --provider claude
 
   [ "$status" -eq 0 ]
-  grep -Fxq '# golfo-kit template' .agents/hooks/check-harness-consistency.sh
+  grep -Fxq '# golfo-agent-ready template' .agents/hooks/check-harness-consistency.sh
   ! grep -Fxq '# unrelated template' .agents/hooks/check-harness-consistency.sh
 }
 
 # bats test_tags=area:skill-source
 @test "resolvers select highest semantic cache version for Claude and Codex" {
   for provider in claude codex; do
-    cache_root="$test_root/.$provider/plugins/cache/golfo-marketplace/golfo-kit"
+    cache_root="$test_root/.$provider/plugins/cache/golfo-marketplace/golfo-agent-ready"
     old_source="$cache_root/1.9.0/skills/agent-ready-setup"
     new_source="$cache_root/1.10.2/skills/agent-ready-setup"
     mkdir -p "$old_source" "$new_source"
@@ -2105,7 +2105,7 @@ EOF
 @test "sync hook prefers newest semantic cache over active old source" {
   for provider in claude codex; do
     provider_root="$test_root/.$provider"
-    cache_root="$provider_root/plugins/cache/golfo-marketplace/golfo-kit"
+    cache_root="$provider_root/plugins/cache/golfo-marketplace/golfo-agent-ready"
     old_source="$cache_root/1.9.0/skills/agent-ready-setup"
     new_source="$cache_root/1.10.2/skills/agent-ready-setup"
     mkdir -p "$old_source" "$new_source"
@@ -2141,12 +2141,12 @@ create_marketplace_snapshot() {
   local snapshot_root="$1"
   local version="$2"
   local template="$3"
-  local plugin_root="$snapshot_root/plugins/golfo-kit"
+  local plugin_root="$snapshot_root/plugins/golfo-agent-ready"
   local snapshot_skill="$plugin_root/skills/agent-ready-setup"
 
   mkdir -p "$snapshot_skill" "$plugin_root/.claude-plugin" "$plugin_root/.codex-plugin"
   cp -R "$skill_dir"/. "$snapshot_skill"/
-  printf '{\n  "name": "golfo-kit",\n  "version": "%s"\n}\n' "$version" \
+  printf '{\n  "name": "golfo-agent-ready",\n  "version": "%s"\n}\n' "$version" \
     | tee "$plugin_root/.claude-plugin/plugin.json" > "$plugin_root/.codex-plugin/plugin.json"
   printf '%s\n' "$template" >> "$snapshot_skill/assets/common/hooks/check-harness-consistency.sh"
   cat > "$snapshot_skill/scripts/merge-instructions.sh" <<'EOF'
@@ -2160,7 +2160,7 @@ create_cache_source() {
   local provider_root="$1"
   local version="$2"
   local template="$3"
-  local cache_source="$provider_root/plugins/cache/golfo-marketplace/golfo-kit/$version/skills/agent-ready-setup"
+  local cache_source="$provider_root/plugins/cache/golfo-marketplace/golfo-agent-ready/$version/skills/agent-ready-setup"
 
   mkdir -p "$cache_source"
   cp -R "$skill_dir"/. "$cache_source"/
@@ -2408,7 +2408,7 @@ CONFIG
     [ "$status" -eq 0 ]
     grep -Fxq "# $provider snapshot template" .agents/hooks/check-harness-consistency.sh
     [[ "$output" == *"[marketplace-bootstrap] Using agent-ready-setup marketplace snapshot version 2.0.0."* ]]
-    [[ "$output" == *"Resolved agent-ready-setup source: $snapshot_root/plugins/golfo-kit/skills/agent-ready-setup"* ]]
+    [[ "$output" == *"Resolved agent-ready-setup source: $snapshot_root/plugins/golfo-agent-ready/skills/agent-ready-setup"* ]]
   done
 }
 
@@ -2448,7 +2448,7 @@ CONFIG
 
 # bats test_tags=area:skill-source
 @test "bootstrap keeps requested newest cache version instead of downgrading" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-kit"
+  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
   old_source="$cache_root/1.9.0/skills/agent-ready-setup"
   new_source="$cache_root/1.10.2/skills/agent-ready-setup"
   mkdir -p "$old_source" "$new_source"
@@ -2471,7 +2471,7 @@ CONFIG
 
 # bats test_tags=area:sync-hook
 @test "sync hook refreshes missing shared helper before projecting assets" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-kit"
+  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
   source_dir="$cache_root/1.0.0/skills/agent-ready-setup"
   upgrade_log="$test_root/marketplace.log"
   mkdir -p "$(dirname "$source_dir")"
@@ -2505,7 +2505,7 @@ EOF
 
 # bats test_tags=area:sync-hook
 @test "sync hook preserves local hook when helper remains unavailable after refresh" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-kit"
+  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
   source_dir="$cache_root/1.0.0/skills/agent-ready-setup"
   upgrade_log="$test_root/marketplace.log"
   mkdir -p "$(dirname "$source_dir")" .agents/hooks
@@ -3193,7 +3193,7 @@ provider_cli_path() {
 # bats test_tags=area:cli
 @test "resolve-provider infers the only provider CLI for a Hermes installation" {
   hermes_home="$test_root/hermes-home"
-  hermes_skill_dir="$hermes_home/plugins/golfo-kit/skills/agent-ready-setup"
+  hermes_skill_dir="$hermes_home/plugins/golfo-agent-ready/skills/agent-ready-setup"
   mkdir -p "$hermes_skill_dir"
 
   run env -u AGENT_READY_SETUP_ACTIVE_PROVIDER -u LOCALAPPDATA HERMES_HOME="$hermes_home" \
@@ -3220,7 +3220,7 @@ provider_cli_path() {
 
 # bats test_tags=area:cli
 @test "resolve-provider rejects a Hermes installation without provider CLIs" {
-  hermes_skill_dir="$HOME/.hermes/plugins/golfo-kit/skills/agent-ready-setup"
+  hermes_skill_dir="$HOME/.hermes/plugins/golfo-agent-ready/skills/agent-ready-setup"
 
   run env -u AGENT_READY_SETUP_ACTIVE_PROVIDER -u LOCALAPPDATA -u HERMES_HOME \
     PATH="$(provider_cli_path none)" \
@@ -3234,7 +3234,7 @@ provider_cli_path() {
 @test "resolve-provider matches a Windows-style HERMES_HOME" {
   command -v cygpath >/dev/null 2>&1 || skip "cygpath is only available on Windows"
   hermes_home="$test_root/hermes-home"
-  hermes_skill_dir="$hermes_home/plugins/golfo-kit/skills/agent-ready-setup"
+  hermes_skill_dir="$hermes_home/plugins/golfo-agent-ready/skills/agent-ready-setup"
   mkdir -p "$hermes_skill_dir"
 
   run env -u AGENT_READY_SETUP_ACTIVE_PROVIDER -u LOCALAPPDATA HERMES_HOME="$(cygpath -w "$hermes_home")" \

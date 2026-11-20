@@ -2,7 +2,7 @@
 
 setup() {
   repository_root="$(cd "$BATS_TEST_DIRNAME/../../../../.." && pwd)"
-  skill_dir="$repository_root/plugins/golfo-kit/skills/agent-ready-setup"
+  skill_dir="$repository_root/plugins/golfo-agent-ready/skills/agent-ready-setup"
   # The hook runs the sync right here: the detached update has its own suite.
   export AGENT_READY_SETUP_SYNC_FOREGROUND=1
   test_root="$(mktemp -d)"
@@ -1015,7 +1015,7 @@ EOF
   cmp -s .agents/hooks/sync-marketplace.sh "$source_dir/assets/common/hooks/sync-marketplace.sh"
   # The merge reads the content composed with that engine, in the cache of the user.
   grep -Fq -- "--provider claude --stack react --skill-dir " "$merge_log"
-  grep -Eq -- '--skill-dir .*/agent-ready-setup/content/[0-9a-f]+/plugins/golfo-kit/skills/agent-ready-setup$' "$merge_log"
+  grep -Eq -- '--skill-dir .*/agent-ready-setup/content/[0-9a-f]+/plugins/golfo-agent-ready/skills/agent-ready-setup$' "$merge_log"
 }
 
 # bats test_tags=area:merge-safety
