@@ -67,8 +67,13 @@ se vuelve más lento. Durante una tarea, corré solo lo que cubre el cambio y de
 Anteponé `LC_ALL=C.UTF-8` a cada `bats` (ver más arriba). En Windows, `bats --jobs` no funciona:
 Git Bash no trae `flock` ni GNU `parallel`. Usá `--workers`, que no los necesita.
 
-La CI (`.github/workflows/tests.yml`) corre todas las suites en cada pull request y en cada push a `main`. El check `Tests`
-exige que pasen todas. Los tests se repiten en Linux, macOS y Windows, que es donde aparecen los errores distintos, siempre
+La CI (`.github/workflows/tests.yml`) corre en cada pull request solo los jobs que el cambio puede romper, y todos en cada push
+a `main`. Los elige `scripts/select-test-jobs.js` según los archivos que cambiaron: uno de documentación no corre ninguno, y
+uno del motor, de la CI o sin regla corre todos. Para ver qué correría tu rama: `pnpm select-test-jobs`. El check `Tests`
+exige que pasen los elegidos. No hay una selección por módulo del motor porque ahorraría poco: casi todos los tests instalan
+Agent Ready completo, así que pasan por los mismos módulos.
+
+Los tests se repiten en Linux, macOS y Windows, que es donde aparecen los errores distintos, siempre
 con Python 3.13, el más viejo que acepta el motor. En Windows no corren `bootstrap.bats` ni `merge-instructions.bats`, por
 lo que tardan.
 
