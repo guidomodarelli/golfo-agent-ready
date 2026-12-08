@@ -27,7 +27,7 @@ CLI, dice cómo actualizarlo.
 ## Requisitos
 
 - Node.js 18 o más nuevo, para el launcher.
-- Python 3.8 o más nuevo, como `python3` en el PATH (en Windows también sirven `py -3` y `python`),
+- Python 3.13 o más nuevo, como `python3` en el PATH (en Windows también sirven `py -3` y `python`),
   para el motor.
 - El plugin golfo-agent-ready instalado en Claude Code, Codex o Hermes.
 

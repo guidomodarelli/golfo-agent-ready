@@ -270,7 +270,7 @@ PROJECT_ROOT="$(git rev-parse --show-toplevel)"
 cd -- "$PROJECT_ROOT"
 
 if ! command -v python3 >/dev/null 2>&1; then
-  echo "ERROR: python3 is required to resolve profiles and the lockfile" >&2
+  echo "ERROR: Agent Ready needs Python 3.13 or newer as python3 on PATH; install it from https://www.python.org/downloads/" >&2
   exit 1
 fi
 OFFLINE_ARGUMENTS=()
@@ -290,10 +290,14 @@ fi
 # Every layer is validated here, so an unknown key or an invalid value stops before the upgrade.
 # Plan and status report ignored values themselves; an apply reports them from here.
 configuration_messages="$(mktemp "${TMPDIR:-/tmp}/agent-ready-config.XXXXXX")"
-if ! CONFIGURATION="$(python3 "$SKILL_DIR/scripts/agent-ready-state.py" config --project . --format tsv \
-  ${OFFLINE_ARGUMENTS[@]+"${OFFLINE_ARGUMENTS[@]}"} 2>"$configuration_messages")"; then
+configuration_status=0
+CONFIGURATION="$(python3 "$SKILL_DIR/scripts/agent-ready-state.py" config --project . --format tsv \
+  ${OFFLINE_ARGUMENTS[@]+"${OFFLINE_ARGUMENTS[@]}"} 2>"$configuration_messages")" || configuration_status=$?
+if [[ "$configuration_status" -ne 0 ]]; then
   cat -- "$configuration_messages" >&2
   rm -f -- "$configuration_messages"
+  # UNSUPPORTED_PYTHON_STATUS of agent_ready_runtime.py: its message already says what to install.
+  [[ "$configuration_status" -ne 9 ]] || exit 9
   echo "ERROR: the Agent Ready configuration is not valid; nothing was written" >&2
   exit 2
 fi

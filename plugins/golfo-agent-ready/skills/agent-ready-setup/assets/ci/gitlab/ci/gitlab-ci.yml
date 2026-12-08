@@ -4,7 +4,7 @@
 # .pre exists in every pipeline, whatever stages the project declares.
 agent-ready-check:
   stage: .pre
-  image: python:3.12
+  image: python:3.13
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "schedule"

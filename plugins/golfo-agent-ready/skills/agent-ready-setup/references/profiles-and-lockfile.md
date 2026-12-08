@@ -181,7 +181,7 @@ python3 "$SKILL_DIR/scripts/agent-ready" remove [--dry-run] [--yes] [--json]
   | `AGENTS.md` | borra el bloque gestionado; si no queda más que el template, borra el archivo y su proxy `CLAUDE.md` |
   | proxy `CLAUDE.md` de un `AGENTS.md` que queda | lo conserva: es lo que hace que Claude Code cargue ese `AGENTS.md` |
   | `.claude/settings.json` y `.codex/hooks.json` | quita los hooks y permisos del template; si no queda nada, borra el archivo |
-  | servidores MCP del browser en `.mcp.json` y `.codex/config.toml` | los quita con `unregister-browser-servers.py` (Python 3.11+) y conserva los del proyecto |
+  | servidores MCP del browser en `.mcp.json` y `.codex/config.toml` | los quita con `unregister-browser-servers.py` y conserva los del proyecto |
   | hook `post-index-change` de las vistas hard link y su lista | los borra del checkout |
   | caché de las revisiones de IA (`.git/info/agent-ready/reviews.json`) | la borra |
   | decisiones sobre los hallazgos (`.agents/agent-ready.reviews.json`) | las conserva: son del equipo |

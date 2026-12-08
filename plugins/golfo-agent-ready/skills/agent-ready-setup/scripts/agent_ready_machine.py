@@ -19,14 +19,10 @@ Precedence, from the provider documentation:
 import json
 import os
 import re
+import tomllib
 
 import agent_ready_pack_mcp as pack_mcp
 from agent_ready_codex_agents import CODEX_AGENT_SUFFIX
-
-try:
-    import tomllib
-except ImportError:  # Python before 3.11 cannot read config.toml: the Codex comparison is skipped.
-    tomllib = None
 
 KIND_SKILL = "skill"
 KIND_AGENT = "agent"
@@ -263,7 +259,7 @@ def user_servers():
     if isinstance(claude, dict) and isinstance(claude.get("mcpServers"), dict):
         servers[PROVIDER_CLAUDE] = {name: entry for name, entry in claude["mcpServers"].items() if isinstance(entry, dict)}
     codex_path = os.path.join(codex_home(), CODEX_CONFIG_FILE)
-    if tomllib is not None and os.path.isfile(codex_path) and not os.path.islink(codex_path):
+    if os.path.isfile(codex_path) and not os.path.islink(codex_path):
         try:
             with open(codex_path, "rb") as config_file:
                 codex = tomllib.load(config_file)

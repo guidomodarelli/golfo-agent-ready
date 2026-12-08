@@ -4270,6 +4270,31 @@
           "description": "Borrarla no pierde nada: el arranque siguiente la recrea"
         }
       ]
+    },
+    {
+      "id": "python-too-old",
+      "description": "Con un python3 anterior a 3.13 explica el código 9 y qué instalar",
+      "input": "En la Mac de un cliente corrí agent-ready apply y salió con código 9. python3 --version dice Python 3.9.6. ¿Qué pasó, quedó algo a medio instalar y qué hago? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "3\\.13",
+          "description": "Nombra la versión mínima",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "PATH",
+          "description": "python3 tiene que apuntar al nuevo",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "[Nn]o (se )?(quedó|escribió|escribe|cambió|evalú|instaló|modificó|tocó|llegó)|[Nn]ada",
+          "description": "No quedó nada a medias",
+          "critical": false
+        }
+      ]
     }
   ]
 }

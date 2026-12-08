@@ -24,7 +24,7 @@ except ImportError:
 try:
     import tomllib
 except ImportError:
-    print("Browser setup requires Python 3.11+; assets remain installed.", file=sys.stderr)
+    print("Browser setup requires Python 3.13+; assets remain installed.", file=sys.stderr)
     sys.exit(1)
 
 COMMAND_TIMEOUT_SECONDS = 600

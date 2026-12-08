@@ -884,3 +884,43 @@ PY
   [ "$status" -eq 0 ]
   [[ "$output" == *"source not available (ci.mode: warn)"* ]]
 }
+
+# python3 of PATH as an older one: the scripts it runs see Python 3.9.
+use_old_python() {
+  local real_python
+  real_python="$(command -v python3)"
+  cat > "$fake_bin/python3" <<EOF
+#!/bin/bash
+case "\$1" in
+  *.py | */agent-ready)
+    exec "$real_python" -c 'import runpy, sys
+sys.version_info = (3, 9, 6, "final", 0)
+del sys.argv[0]
+runpy.run_path(sys.argv[0], run_name="__main__")' "\$@" ;;
+  -c)
+    exec "$real_python" -c 'import sys
+sys.version_info = (3, 9, 6, "final", 0)
+del sys.argv[0]
+exec(sys.argv[0])' "\${@:2}" ;;
+esac
+exec "$real_python" "\$@"
+EOF
+  chmod +x "$fake_bin/python3"
+}
+
+@test "with a Python older than 3.13 nothing is written, and the command and the session say what to install" {
+  use_old_python
+  run --separate-stderr env PATH="$fake_bin:$PATH" python3 "$skill_dir/scripts/agent-ready" apply --profiles node
+  [ "$status" -eq 9 ]
+  [[ "$stderr" == *"needs Python 3.13 or newer, and python3 is 3.9.6"* ]]
+  run --separate-stderr env PATH="$fake_bin:$PATH" bash "$skill_dir/scripts/bootstrap.sh" --skill-dir "$skill_dir" --profiles node
+  [ "$status" -eq 9 ]
+  [[ "$stderr" != *"configuration is not valid"* ]]
+  run --separate-stderr env PATH="$fake_bin:$PATH" AGENT_READY_SETUP_SKILL_DIR="$skill_dir" \
+    bash "$skill_dir/assets/common/hooks/sync-marketplace.sh" --provider claude
+  [ "$status" -eq 0 ]
+  # The whole output is the JSON the providers read.
+  [[ "$(jq -r '.systemMessage' <<< "$output")" == *"needs Python 3.13 or newer"* ]]
+  [[ "$(jq -r '.hookSpecificOutput.additionalContext' <<< "$output")" == *"needs Python 3.13 or newer"* ]]
+  [ "$(git status --porcelain)" = "?? package.json" ]
+}

@@ -387,7 +387,7 @@ PY
   assert_json .mcp.json 'data["mcpServers"]["acme-remote"] == {"type": "http", "url": "https://mcp.example.invalid/acme", "headers": {"Authorization": "Bearer ${ACME_TOKEN}", "X-Api-Key": "${ACME_KEY}"}}'
   grep -Fxq 'bearer_token_env_var = "ACME_TOKEN"' .codex/config.toml
   grep -Fxq 'env_http_headers = { "X-Api-Key" = "ACME_KEY" }' .codex/config.toml
-  python3 -c 'import sys, tomllib; tomllib.load(open(".codex/config.toml", "rb"))' 2>/dev/null || python3 -c 'import sys; sys.exit(0 if sys.version_info < (3, 11) else 1)'
+  python3 -c 'import sys, tomllib; tomllib.load(open(".codex/config.toml", "rb"))'
 }
 
 @test "a pack server the user already has is not registered again for that provider, and plan says so" {
@@ -529,7 +529,7 @@ PY2
   [[ "$output" == *"MCP server base-docs (acme/base) and MCP server acme-docs (acme/kafka-interno) both provide docs-search"* ]]
   run_cli conflicts --pack . --offline --json
   [ "$status" -eq 6 ]
-  [ "$(printf '%s' "$output" | python3 -c 'import json, sys; print(json.load(sys.stdin)["found"])' | tr -d '')" = "True" ]
+  [ "$(printf '%s' "$output" | python3 -c 'import json, sys; print(json.load(sys.stdin)["found"])' | tr -d '\r')" = "True" ]
 
   # A profile that does not resolve is an error of the pack, not a conflict.
   python3 - "$pack_repository/agent-ready-pack.json" <<'PY2'

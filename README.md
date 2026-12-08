@@ -28,7 +28,7 @@ codex plugin add golfo-agent-ready@golfo-agent-ready
 hermes plugins install guidomodarelli/golfo-agent-ready#plugins/golfo-agent-ready --enable
 ```
 
-Necesita Git, Bash y Python 3.8 o más nuevo. Después, en la carpeta de trabajo (un repositorio Git), pedile al agente
+Necesita Git, Bash y Python 3.13 o más nuevo. Después, en la carpeta de trabajo (un repositorio Git), pedile al agente
 «configurá agent ready», o corré el CLI:
 
 ```bash

@@ -169,7 +169,7 @@ bloque gestionado y los cambios locales, que `remove` conserva («Operaciones» 
 alterarla. No escriben en el repo ni instalan herramientas. Por defecto refrescan la caché fuera
 del repo para decir si todo está al día; `--offline` no toca la red. Cada subcomando tiene
 `--help` con ejemplos y códigos de salida (`0` bien, `1` falló, `2` uso o configuración inválidos,
-`4` desactualizado, `5` fuente no disponible, `130` cancelado), y `--version`; los datos salen por
+`4` desactualizado, `5` fuente no disponible, `9` `python3` anterior a 3.13, `130` cancelado), y `--version`; los datos salen por
 stdout y el progreso y los errores por stderr. Solo `init`, `ci setup` y `remove` preguntan, y solo con
 terminal: `init` lo que falta, `ci setup` el proveedor sin `--provider` y `remove` la confirmación. Sin terminal, con `CI` definida o con
 `--no-input` salen con 2 y nombran los flags que faltan (`remove` pide `--yes`); si preguntaron,

@@ -40,35 +40,35 @@ jobs:
         run: pnpm run test:agent-ready-launcher
 
   # agent-ready-setup runs on Linux, macOS and Windows, and what breaks differs on each: line endings, code
-  # pages and hard-link views on Windows; Bash 3.2 and BSD tools on macOS. Python is not a matrix of its own:
-  # each system runs one version, and together they cover the two ends that matter.
-  # - 3.9, on macOS: the python3 of its command line tools, and the oldest one an office may have.
-  # - 3.13, on Linux and Windows: what the code only does with 3.11 or newer (reading TOML, the browser tools),
-  #   which 3.9 skips, and what a newer Python removed.
-  # scripts/run-bats.sh deals the tests of every suite among the shards and, in each one, among its CPUs. With
-  # a shard past 15 minutes, add one to its system.
+  # pages and hard-link views on Windows; Bash 3.2 and BSD tools on macOS. Python is the oldest one the engine
+  # takes (MINIMUM_PYTHON of agent_ready_runtime.py) on the three.
+  # scripts/run-bats.sh deals the tests of every suite among the shards and, in each one, among its CPUs. No
+  # shard should pass 25 minutes. The free plan of GitHub runs 20 jobs at once, 5 of them on macOS: past that a
+  # new shard only waits in the queue, and what helps is less work.
   agent-ready:
-    name: Agent Ready (${{ matrix.os }}, Python ${{ matrix.python }}, ${{ matrix.part }})
+    name: Agent Ready (${{ matrix.os }}, ${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, python: "3.13", part: shard 1/3, shard: 1/3, suites: "*.bats" }
-          - { os: ubuntu-latest, python: "3.13", part: shard 2/3, shard: 2/3, suites: "*.bats" }
-          - { os: ubuntu-latest, python: "3.13", part: shard 3/3, shard: 3/3, suites: "*.bats" }
-          - { os: macos-latest, python: "3.9", part: shard 1/2, shard: 1/2, suites: "!(bootstrap).bats" }
-          - { os: macos-latest, python: "3.9", part: shard 2/2, shard: 2/2, suites: "!(bootstrap).bats" }
-          # The browser tools need 3.11+ (references/browser-setup.md), and bootstrap.bats installs them.
-          - { os: macos-latest, python: "3.13", part: bootstrap, shard: 1/1, suites: "bootstrap.bats" }
+          - { os: ubuntu-latest, part: shard 1/3, shard: 1/3, suites: "*.bats" }
+          - { os: ubuntu-latest, part: shard 2/3, shard: 2/3, suites: "*.bats" }
+          - { os: ubuntu-latest, part: shard 3/3, shard: 3/3, suites: "*.bats" }
+          - { os: macos-latest, part: shard 1/5, shard: 1/5, suites: "*.bats" }
+          - { os: macos-latest, part: shard 2/5, shard: 2/5, suites: "*.bats" }
+          - { os: macos-latest, part: shard 3/5, shard: 3/5, suites: "*.bats" }
+          - { os: macos-latest, part: shard 4/5, shard: 4/5, suites: "*.bats" }
+          - { os: macos-latest, part: shard 5/5, shard: 5/5, suites: "*.bats" }
           # Git Bash pays for every process it starts, and these suites start thousands: a test takes about
           # four times as long as on macOS. bootstrap.bats and merge-instructions.bats stay out for that.
-          - { os: windows-latest, python: "3.13", part: shard 1/5, shard: 1/5, suites: "!(bootstrap|merge-instructions).bats" }
-          - { os: windows-latest, python: "3.13", part: shard 2/5, shard: 2/5, suites: "!(bootstrap|merge-instructions).bats" }
-          - { os: windows-latest, python: "3.13", part: shard 3/5, shard: 3/5, suites: "!(bootstrap|merge-instructions).bats" }
-          - { os: windows-latest, python: "3.13", part: shard 4/5, shard: 4/5, suites: "!(bootstrap|merge-instructions).bats" }
-          - { os: windows-latest, python: "3.13", part: shard 5/5, shard: 5/5, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, part: shard 1/6, shard: 1/6, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, part: shard 2/6, shard: 2/6, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, part: shard 3/6, shard: 3/6, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, part: shard 4/6, shard: 4/6, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, part: shard 5/6, shard: 5/6, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, part: shard 6/6, shard: 6/6, suites: "!(bootstrap|merge-instructions).bats" }
     defaults:
       run:
         shell: bash
@@ -93,7 +93,7 @@ jobs:
           cache: pnpm
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
+          python-version: "3.13"
       - run: pnpm install --frozen-lockfile
       - name: Use the Bash that ships with macOS (3.2)
         if: runner.os == 'macOS'
@@ -136,7 +136,7 @@ jobs:
           cache: pnpm
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run setup:browser-tests
       - run: pnpm run test:browser

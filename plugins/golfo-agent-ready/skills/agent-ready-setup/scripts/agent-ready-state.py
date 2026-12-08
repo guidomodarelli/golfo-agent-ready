@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import agent_ready_runtime  # noqa: E402
 
-agent_ready_runtime.keep_bytecode_in_cache()
+agent_ready_runtime.start()
 
 import agent_ready_removal as removal  # noqa: E402
 from agent_ready_background import command_background_update, command_update_report  # noqa: E402

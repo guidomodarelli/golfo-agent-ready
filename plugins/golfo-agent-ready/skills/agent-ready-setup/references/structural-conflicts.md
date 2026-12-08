@@ -70,8 +70,7 @@ configuración del usuario y nunca la escribe.
   mismo solo si hace exactamente lo mismo: igual URL, paquete (sin contar la versión) o comando con
   su ruta, los mismos argumentos y la misma configuración (`env`, headers, credenciales); ante
   cualquier diferencia se registran los dos. El apply no registra la copia del proyecto en ese
-  provider, así el agente no arranca dos veces el mismo servidor, y lo informa. Codex necesita Python 3.11 para leer su
-  configuración; con uno anterior no se compara.
+  provider, así el agente no arranca dos veces el mismo servidor, y lo informa.
 
 ```text
   ~ skill component-creation (react) has the same name as ~/.claude/skills/component-creation: Claude Code uses the user's

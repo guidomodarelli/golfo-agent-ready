@@ -3,7 +3,7 @@
 Leer al agregar el chequeo a un pipeline o al explicar un código de salida. Configuración y defaults:
 [configuration.md](configuration.md) (`ci.enabled`, `ci.mode`, `ci.provider`).
 
-Es un comando común que sirve en cualquier proveedor de CI, porque no depende de `gh` ni de variables de GitHub. Necesita `python3`, `git` y `bash`, y no necesita la CLI de Claude ni la de Codex.
+Es un comando común que sirve en cualquier proveedor de CI, porque no depende de `gh` ni de variables de GitHub. Necesita `python3` 3.13 o más nuevo, `git` y `bash`, y no necesita la CLI de Claude ni la de Codex.
 Con `ci.provider` agent-ready-setup deja armado el job del proveedor (sección siguiente); sin él no crea nada
 y el job se arma a mano con los ejemplos del final.
 
@@ -23,6 +23,7 @@ assets faltantes o modificados, archivos fusionados y una versión nueva del con
 | `skipped` | 0 | `ci.enabled: false`: no evalúa nada, no usa la red y no ejecuta nada |
 | `conflicts` | 6 | está al día, pero hay conflictos entre los perfiles con `ci.conflicts.*: fail`; los lista |
 | `private-files` | 8 | Git tiene versionado un archivo de `.engram/`, la memoria de Engram: falla antes de cualquier otro chequeo y en cualquier modo, aunque `ci.enabled` esté apagado ([memory.md](memory.md)) |
+| sin JSON | 9 | `python3` es anterior a 3.13: no evalúa nada y dice qué instalar |
 
 `ci.mode: warn` informa lo mismo pero sale con 0 ante `outdated` y `source-unavailable`. `config-error` sale con 2 en
 cualquier modo, y un argumento inválido del comando también sale con 2. Una fuente en `pinned` que sigue una `ref` también cuenta como

@@ -1,11 +1,12 @@
-"""How the entry points of the engine start: where Python keeps the compiled modules.
+"""How the entry points of the engine start: the Python they need and where it keeps the compiled modules.
 
 Every apply and session hook starts Python many times, and compiling the modules of the engine is more than half
 of a start. They are compiled once per installation, in the per-user cache: the directory of the engine may be a
 read-only snapshot, and a __pycache__ there would change what an update compares.
 
 An entry point imports this module with sys.dont_write_bytecode set, so that not even this one leaves bytecode
-beside it, and calls keep_bytecode_in_cache() before it imports the rest of the engine.
+beside it, and calls start() before it imports the rest of the engine. This module is the only one that an older
+Python reads, so it keeps to a syntax that one understands.
 """
 
 import hashlib
@@ -13,10 +14,27 @@ import os
 import shutil
 import sys
 
+# The one place that says it: the lockfile, doctor and the message of an older Python take it from here.
+MINIMUM_PYTHON = (3, 13)
+MINIMUM_PYTHON_TEXT = ".".join(str(part) for part in MINIMUM_PYTHON)
+# bootstrap.sh tells it from a configuration that is not valid.
+UNSUPPORTED_PYTHON_STATUS = 9
+
 BYTECODE_DIRECTORY_NAME = "bytecode"
 # The engine directory whose modules an entry of the cache has: the entry goes when the directory is gone.
 SOURCE_FILE_NAME = "source"
 KEY_LENGTH = 16
+
+
+def require_supported_python():
+    """Stop, saying what to install, when this Python is older than the engine needs."""
+    if sys.version_info[:2] >= MINIMUM_PYTHON:
+        return
+    running = ".".join(str(part) for part in sys.version_info[:3])
+    sys.stderr.write("ERROR: Agent Ready needs Python {0} or newer, and python3 is {1} ({2}). Install it from "
+                     "https://www.python.org/downloads/ and put it first on PATH as python3.\n".format(
+                         MINIMUM_PYTHON_TEXT, running, sys.executable))
+    sys.exit(UNSUPPORTED_PYTHON_STATUS)
 
 
 def bytecode_root():
@@ -61,3 +79,9 @@ def keep_bytecode_in_cache():
             return
         sys.pycache_prefix = entry
     sys.dont_write_bytecode = False
+
+
+def start():
+    """What every entry point does before it imports the engine."""
+    require_supported_python()
+    keep_bytecode_in_cache()

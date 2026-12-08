@@ -12,8 +12,6 @@ import sys
 
 # Shared browser setup logic loads from this script's own directory so both stay on one version.
 BROWSER_SETUP_PATH = Path(__file__).resolve().with_name("setup-browser-tools.py")
-# The browser setup reads TOML with tomllib, which Python ships since 3.11.
-MINIMUM_PYTHON = (3, 11)
 
 
 def load_browser_setup():
@@ -29,10 +27,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--project", type=Path, default=Path.cwd())
     arguments = parser.parse_args()
-    if sys.version_info < MINIMUM_PYTHON:
-        print("Browser servers kept: removing them needs Python 3.11+; delete the entries that point into "
-              "agent-ready-setup/browser-tools from .mcp.json and .codex/config.toml by hand.", file=sys.stderr)
-        return 1
     browser_setup = load_browser_setup()
     try:
         changed = browser_setup.unregister_servers(arguments.project.absolute())

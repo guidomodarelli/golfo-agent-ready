@@ -107,18 +107,11 @@ def context_budget(project_root, skill_dir, catalog, plan, configuration):
 
 
 def browser_mcp_servers(skill_dir):
-    """The MCP servers the browser setup registers, read from its own roster.
-
-    The setup needs Python 3.11 and exits before registering anything on an older one, so there the
-    roster is empty, as the registration would be.
-    """
+    """The MCP servers the browser setup registers, read from its own roster."""
     specification = importlib.util.spec_from_file_location(
         "agent_ready_browser_setup", os.path.join(skill_dir, BROWSER_SETUP_RELATIVE_PATH))
     module = importlib.util.module_from_spec(specification)
-    try:
-        specification.loader.exec_module(module)
-    except SystemExit:
-        return ()
+    specification.loader.exec_module(module)
     return tuple(module.SERVER_ALIASES)
 
 
