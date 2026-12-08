@@ -21,7 +21,7 @@ referencia explica qué hace cada mecanismo.
 
 **`updates.mode: auto`.** Los assets se mantienen al día solos, sin bloquear nada. El hook de SessionStart
 informa el resultado de la actualización anterior y lanza la siguiente desacoplada con
-`scripts/run-detached.py`: refresca el snapshot de `golfo-marketplace`, resuelve la `ref` de cada fuente
+`scripts/run-detached.py`: refresca el snapshot de `golfo-agent-ready`, resuelve la `ref` de cada fuente
 en `auto` a su último commit y aplica con el gate de ownership y el lock de concurrencia de siempre. El
 cambio queda sin commitear en el árbol, para revisarlo y commitearlo. El lockfile sigue registrando el
 commit resuelto y sus digests, así cada resultado es reproducible y auditable. Lo que cambió, o el error,

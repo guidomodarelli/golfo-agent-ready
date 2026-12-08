@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-export const MARKETPLACE_NAME = "golfo-marketplace";
+export const MARKETPLACE_NAME = "golfo-agent-ready";
 export const PLUGIN_NAME = "golfo-agent-ready";
 export const SKILL_NAME = "agent-ready-setup";
 export const ENGINE_ENTRY_POINT = join("scripts", "agent-ready");
@@ -18,19 +18,19 @@ const SEMANTIC_VERSION = /^(\d+)\.(\d+)\.(\d+)/;
 
 export const INSTALL_HINT = [
   "Install the golfo-agent-ready plugin for one of your agents:",
-  "  Claude Code: claude plugin marketplace add --scope user guidomodarelli/golfo-marketplace",
-  "               claude plugin install --scope user golfo-agent-ready@golfo-marketplace",
-  "  Codex:       codex plugin marketplace add <a clone of guidomodarelli/golfo-marketplace>",
-  "               codex plugin add golfo-agent-ready@golfo-marketplace",
-  "  Hermes:      hermes plugins install guidomodarelli/golfo-marketplace#plugins/golfo-agent-ready --enable",
+  "  Claude Code: claude plugin marketplace add --scope user guidomodarelli/golfo-agent-ready",
+  "               claude plugin install --scope user golfo-agent-ready@golfo-agent-ready",
+  "  Codex:       codex plugin marketplace add <a clone of guidomodarelli/golfo-agent-ready>",
+  "               codex plugin add golfo-agent-ready@golfo-agent-ready",
+  "  Hermes:      hermes plugins install guidomodarelli/golfo-agent-ready#plugins/golfo-agent-ready --enable",
   `Or point ${SKILL_DIRECTORY_VARIABLE} at an agent-ready-setup directory.`,
 ].join("\n");
 
 export const UPDATE_HINT = [
   "Update the plugin:",
-  "  Claude Code: claude plugin marketplace update golfo-marketplace",
-  "               claude plugin update golfo-agent-ready@golfo-marketplace",
-  "  Codex:       codex plugin marketplace upgrade golfo-marketplace",
+  "  Claude Code: claude plugin marketplace update golfo-agent-ready",
+  "               claude plugin update golfo-agent-ready@golfo-agent-ready",
+  "  Codex:       codex plugin marketplace upgrade golfo-agent-ready",
   "  Hermes:      hermes plugins update golfo-agent-ready",
 ].join("\n");
 
@@ -118,7 +118,7 @@ function claudeMarketplaceRoot(configDirectory) {
   return join(configDirectory, "plugins", "marketplaces", MARKETPLACE_NAME);
 }
 
-/** A value of [marketplaces.golfo-marketplace] in the Codex config, read like the session hook reads it. */
+/** A value of [marketplaces.golfo-agent-ready] in the Codex config, read like the session hook reads it. */
 function codexMarketplaceValue(codexDirectory, key) {
   let text;
   try {

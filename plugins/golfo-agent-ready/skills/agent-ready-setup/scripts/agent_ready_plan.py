@@ -442,7 +442,7 @@ def global_effects(plan, skip_marketplace_upgrade, tools_enabled):
     """Effects outside the repository that an apply may have, with their scope."""
     effects = []
     if not skip_marketplace_upgrade:
-        effects.append(("user", "refresh the golfo-marketplace snapshot through the provider CLI before projecting"))
+        effects.append(("user", "refresh the golfo-agent-ready snapshot through the provider CLI before projecting"))
     if any(item["type"] == SOURCE_TYPE_GIT for item in plan["sourceReport"].values()):
         effects.append(("user-cache", f"download pinned profile sources that are missing under {pack_cache_root()}"))
     if BROWSER_TOOL_NAME in plan["tools"]:

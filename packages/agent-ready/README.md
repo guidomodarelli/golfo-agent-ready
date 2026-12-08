@@ -1,7 +1,7 @@
 # @golfo/agent-ready
 
 `agent-ready` en el PATH de una persona: corre el CLI de
-[agent-ready-setup](https://github.com/guidomodarelli/golfo-marketplace/tree/main/plugins/golfo-agent-ready/skills/agent-ready-setup)
+[agent-ready-setup](https://github.com/guidomodarelli/golfo-agent-ready/tree/main/plugins/golfo-agent-ready/skills/agent-ready-setup)
 que ya instaló tu agente, con los mismos subcomandos, flags, salida y códigos de salida.
 
 ```bash

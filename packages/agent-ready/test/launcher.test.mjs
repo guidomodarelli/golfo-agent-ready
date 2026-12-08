@@ -59,7 +59,7 @@ function launch(argumentsList, extra) {
 }
 
 test("runs the newest installed engine with the same arguments, streams and exit status", () => {
-  const claudeCache = join(home, ".claude", "plugins", "cache", "golfo-marketplace", "golfo-agent-ready");
+  const claudeCache = join(home, ".claude", "plugins", "cache", "golfo-agent-ready", "golfo-agent-ready");
   installPlugin(join(claudeCache, "0.39.0"), "0.39.0", "claude-0.39.0");
   installPlugin(join(claudeCache, "0.40.0"), "0.40.0", "claude-0.40.0");
   installPlugin(join(home, ".hermes", "plugins", "golfo-agent-ready"), "0.38.0", "hermes-0.38.0");
@@ -73,7 +73,7 @@ test("runs the newest installed engine with the same arguments, streams and exit
 });
 
 test("compares versions numerically across providers, so 0.10.0 is newer than 0.9.0", () => {
-  installPlugin(join(home, ".codex", "plugins", "cache", "golfo-marketplace", "golfo-agent-ready", "0.9.0"), "0.9.0", "codex-0.9.0");
+  installPlugin(join(home, ".codex", "plugins", "cache", "golfo-agent-ready", "golfo-agent-ready", "0.9.0"), "0.9.0", "codex-0.9.0");
   installPlugin(join(home, "local", "hermes", "plugins", "golfo-agent-ready"), "0.10.0", "hermes-0.10.0");
 
   const engine = resolveEngine(environment(), home);
@@ -85,7 +85,7 @@ test("compares versions numerically across providers, so 0.10.0 is newer than 0.
 });
 
 test("reads the marketplace snapshots of Claude Code and Codex when there is no cache", () => {
-  installPlugin(join(home, ".codex", ".tmp", "marketplaces", "golfo-marketplace", "plugins", "golfo-agent-ready"), "0.40.0", "codex-snapshot");
+  installPlugin(join(home, ".codex", ".tmp", "marketplaces", "golfo-agent-ready", "plugins", "golfo-agent-ready"), "0.40.0", "codex-snapshot");
 
   const result = launch(["status"]);
 
@@ -94,11 +94,11 @@ test("reads the marketplace snapshots of Claude Code and Codex when there is no 
 });
 
 test("a local Codex marketplace counts from the source its config names", () => {
-  installPlugin(join(home, ".codex", "plugins", "cache", "golfo-marketplace", "golfo-agent-ready", "0.40.0"), "0.40.0", "codex-cache");
-  const source = join(home, "clones", "golfo-marketplace");
+  installPlugin(join(home, ".codex", "plugins", "cache", "golfo-agent-ready", "golfo-agent-ready", "0.40.0"), "0.40.0", "codex-cache");
+  const source = join(home, "clones", "golfo-agent-ready");
   installPlugin(join(source, "plugins", "golfo-agent-ready"), "0.41.0", "codex-local");
   writeFileSync(join(home, ".codex", "config.toml"),
-    `model = "x"\n\n[marketplaces.golfo-marketplace]\nsource_type = "local"\nsource = ${JSON.stringify(source)}\n`);
+    `model = "x"\n\n[marketplaces.golfo-agent-ready]\nsource_type = "local"\nsource = ${JSON.stringify(source)}\n`);
 
   const result = launch(["status"]);
 
@@ -106,7 +106,7 @@ test("a local Codex marketplace counts from the source its config names", () => 
 });
 
 test("the provider of the installation reaches the engine, unless the person chose one", () => {
-  installPlugin(join(home, "custom-claude", "plugins", "cache", "golfo-marketplace", "golfo-agent-ready", "0.40.0"), "0.40.0", "custom");
+  installPlugin(join(home, "custom-claude", "plugins", "cache", "golfo-agent-ready", "golfo-agent-ready", "0.40.0"), "0.40.0", "custom");
 
   const found = launch(["status"], { CLAUDE_CONFIG_DIR: join(home, "custom-claude") });
   assert.equal(JSON.parse(found.stdout).provider, "claude");
@@ -128,7 +128,7 @@ const WAITING_ENGINE = [
 
 /** Starts the launcher on an engine that waits, sends it one signal and returns its exit status. */
 async function cancelWith(signal) {
-  const skill = installPlugin(join(home, ".claude", "plugins", "cache", "golfo-marketplace", "golfo-agent-ready", "0.40.0"), "0.40.0", "waiting");
+  const skill = installPlugin(join(home, ".claude", "plugins", "cache", "golfo-agent-ready", "golfo-agent-ready", "0.40.0"), "0.40.0", "waiting");
   writeFileSync(join(skill, "scripts", "agent-ready"), WAITING_ENGINE);
   const marker = join(home, "signal");
   const launcher = spawn(process.execPath, [LAUNCHER, "apply"], { env: environment({ FAKE_ENGINE_MARKER: marker }) });
@@ -144,7 +144,7 @@ test("a SIGTERM or a SIGINT sent only to the launcher reaches the engine, which 
 });
 
 test("AGENT_READY_SETUP_SKILL_DIR wins over every installation and must hold an engine", () => {
-  installPlugin(join(home, ".claude", "plugins", "cache", "golfo-marketplace", "golfo-agent-ready", "9.0.0"), "9.0.0", "installed");
+  installPlugin(join(home, ".claude", "plugins", "cache", "golfo-agent-ready", "golfo-agent-ready", "9.0.0"), "9.0.0", "installed");
   const checkout = installPlugin(join(home, "checkout", "plugins", "golfo-agent-ready"), "0.1.0", "checkout");
 
   assert.equal(JSON.parse(launch(["check"], { AGENT_READY_SETUP_SKILL_DIR: checkout }).stdout).engine, "checkout");
@@ -161,8 +161,8 @@ test("without an installed plugin it fails with exit 1 and says how to install o
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /no installed golfo-agent-ready plugin has the agent-ready-setup engine/);
-  assert.match(result.stderr, /claude plugin install --scope user golfo-agent-ready@golfo-marketplace/);
-  assert.match(result.stderr, /hermes plugins install guidomodarelli\/golfo-marketplace#plugins\/golfo-agent-ready --enable/);
+  assert.match(result.stderr, /claude plugin install --scope user golfo-agent-ready@golfo-agent-ready/);
+  assert.match(result.stderr, /hermes plugins install guidomodarelli\/golfo-agent-ready#plugins\/golfo-agent-ready --enable/);
 
   const version = launch(["--version"]);
   assert.equal(version.status, 0);

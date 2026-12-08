@@ -8,14 +8,14 @@ sesión; lo de abajo describe un apply (bootstrap, o esa sincronización). Manif
 ownership: [profiles-and-lockfile.md](profiles-and-lockfile.md); profiles: [profiles.md](profiles.md).
 
 El upgrade del marketplace usa la CLI del provider activo
-(`claude plugin marketplace update golfo-marketplace` o
-`codex plugin marketplace upgrade golfo-marketplace`) y actualiza la copia global
+(`claude plugin marketplace update golfo-agent-ready` o
+`codex plugin marketplace upgrade golfo-agent-ready`) y actualiza la copia global
 del marketplace; no vuelve a proyectar por sí mismo los templates sobre un proyecto
 ya preparado. `bootstrap.sh` ejecuta ese upgrade automáticamente para el provider
 activo antes de proyectar assets o adquirir lock local.
 `codex plugin marketplace upgrade` solo refresca marketplaces Git: si
-`~/.codex/config.toml` declara `source_type = "local"` para `golfo-marketplace`
-(lo que registra `codex plugin marketplace add "$PWD/golfo-marketplace"`),
+`~/.codex/config.toml` declara `source_type = "local"` para `golfo-agent-ready`
+(lo que registra `codex plugin marketplace add "$PWD/golfo-agent-ready"`),
 `bootstrap.sh` y el hook omiten el upgrade y resuelven assets desde ese `source`.
 `bootstrap.sh` también lo omite cuando el motor corre desde un checkout, fuera de `~/.claude`,
 `$CODEX_HOME`, `CLAUDE_PLUGIN_ROOT` y las carpetas de Hermes: ese motor se usa tal cual y el contenido sale
@@ -36,14 +36,14 @@ incluye `CLAUDE.md` bajo `.claude/` y conserva conflictos, symlinks y archivos n
 regulares.
 El upgrade solo refresca el snapshot del marketplace del provider (Claude:
 `installLocation` de `~/.claude/plugins/known_marketplaces.json`, por defecto
-`~/.claude/plugins/marketplaces/golfo-marketplace`; Codex: `source` local de
-`~/.codex/config.toml` o `~/.codex/.tmp/marketplaces/golfo-marketplace`); el cache
+`~/.claude/plugins/marketplaces/golfo-agent-ready`; Codex: `source` local de
+`~/.codex/config.toml` o `~/.codex/.tmp/marketplaces/golfo-agent-ready`); el cache
 versionado del plugin avanza recién con `/plugin` update. Por eso el hook resuelve
 la fuente desde ese snapshot salvo que el cache tenga una versión semver mayor, y
 proyecta la última versión publicada sin depender de la versión instalada del plugin.
 `bootstrap.sh` aplica el mismo criterio y reporta la fuente elegida en `Resolved agent-ready-setup source: <path>`.
 Si la fuente resuelta no contiene `scripts/asset-sync-common.sh`, el hook ejecuta un
-refresh adicional de `golfo-marketplace`, vuelve a resolver la fuente y carga helper
+refresh adicional de `golfo-agent-ready`, vuelve a resolver la fuente y carga helper
 mediante `source` antes de proyectar cualquier asset. Si refresh no entrega helper,
 conserva hook local, omite proyección y muestra diagnóstico; no instala un
 `sync-marketplace.sh` que no pueda arrancar.
@@ -135,7 +135,7 @@ La proyección automática de assets:
   nombre se borra. Declara dos hooks:
   - `SessionStart`: `sync-marketplace.sh --provider antigravity`. Antigravity no tiene
     marketplace de plugins: el snapshot es un clon superficial del repositorio del marketplace en
-    `${XDG_DATA_HOME:-~/.local/share}/agent-ready-setup/marketplaces/golfo-marketplace`, que el
+    `${XDG_DATA_HOME:-~/.local/share}/agent-ready-setup/marketplaces/golfo-agent-ready`, que el
     upgrade clona la primera vez (así una máquina sin ninguna instalación también se sincroniza) y
     después lleva a la cabeza remota. Un sello reciente no saltea el upgrade si falta el clon.
   - `PostToolUse` con el matcher `write_to_file|replace_file_content|multi_replace_file_content`:

@@ -7,13 +7,13 @@
 # update_antigravity_marketplace, which the sync runs where it runs the marketplace upgrade.
 
 # shellcheck disable=SC2034
-readonly MARKETPLACE_NAME="golfo-marketplace"
+readonly MARKETPLACE_NAME="golfo-agent-ready"
 readonly SKILL_NAME="agent-ready-setup"
 # Codex resolves its user home from CODEX_HOME; config, snapshot and cache follow it.
 readonly CODEX_HOME_DIRECTORY="${CODEX_HOME:-$HOME/.codex}"
 # Antigravity has no plugin marketplace: agent-ready-setup keeps its own shallow clone of the
 # marketplace repository, per user and outside any project, as the snapshot of that provider.
-readonly MARKETPLACE_REPOSITORY_URL="https://github.com/guidomodarelli/golfo-marketplace"
+readonly MARKETPLACE_REPOSITORY_URL="https://github.com/guidomodarelli/golfo-agent-ready"
 readonly ANTIGRAVITY_MARKETPLACE_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/agent-ready-setup/marketplaces/$MARKETPLACE_NAME"
 readonly ANTIGRAVITY_HOME_DIRECTORY="$HOME/.gemini"
 readonly ASSET_SYNC_HELPER_PATH="scripts/asset-sync-common.sh"

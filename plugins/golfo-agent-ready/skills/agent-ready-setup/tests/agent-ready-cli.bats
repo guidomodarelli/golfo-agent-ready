@@ -640,7 +640,7 @@ PY
   [ "$status" -eq 1 ]
   grep -Fq -- "(AGENT_READY_SETUP_CONTENT_DIR) needs the agent-ready-setup engine 99.0.0 or newer" <<< "$output"
   grep -Fq -- "pack 'acme' needs the agent-ready-setup engine 98.0.0 or newer" <<< "$output"
-  grep -Fq -- "fix: install the golfo-agent-ready plugin 98.0.0 or newer: claude plugin update golfo-agent-ready@golfo-marketplace" <<< "$output"
+  grep -Fq -- "fix: install the golfo-agent-ready plugin 98.0.0 or newer: claude plugin update golfo-agent-ready@golfo-agent-ready" <<< "$output"
   grep -Fq -- "2 problems" <<< "$stderr"
   run_cli doctor --offline --json
   [ "$(json_value "$output" '[check["name"] + ":" + check["status"] for check in data["checks"] if check["name"].startswith(("content", "pack"))]')" = "['content golfo:missing', 'pack acme:missing']" ]
@@ -656,7 +656,7 @@ PY
   printf '%s\n' '{"schemaVersion": 9, "name": "acme", "profiles": {"team": {"kind": "capability", "assets": "profiles/team"}}}' > packs/acme/agent-ready-pack.json
   run_cli doctor --offline
   [ "$status" -eq 1 ]
-  grep -Fq -- "fix: install the newest golfo-agent-ready plugin: claude plugin update golfo-agent-ready@golfo-marketplace" <<< "$output"
+  grep -Fq -- "fix: install the newest golfo-agent-ready plugin: claude plugin update golfo-agent-ready@golfo-agent-ready" <<< "$output"
   printf '%s\n' '{"schemaVersion": 1, "name": "acme", "minEngine": "soon", "profiles": {}}' > packs/acme/agent-ready-pack.json
   run_cli doctor --offline
   [ "$status" -eq 1 ]

@@ -1723,7 +1723,7 @@ EOF
       --stack node --skill-dir "$codex_skill_dir"
 
   [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-marketplace' "$invocation_log"
+  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
   [ -f .codex/hooks.json ]
 }
 
@@ -1777,7 +1777,7 @@ EOF
 # bats test_tags=area:marketplace-upgrade
 @test "an installed engine named by its native Windows path still upgrades the marketplace" {
   command -v cygpath >/dev/null 2>&1 || skip "requiere cygpath (Git Bash en Windows)"
-  installed_skill_dir="$HOME/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready/1.0.0/skills/agent-ready-setup"
+  installed_skill_dir="$HOME/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready/1.0.0/skills/agent-ready-setup"
   mkdir -p "$installed_skill_dir"
   cp -R "$skill_dir/." "$installed_skill_dir/"
   invocation_log="$test_root/marketplace-invocation.log"
@@ -1791,7 +1791,7 @@ EOF
     run env PATH="$test_root/bin:$PATH" bash "$installed_skill_dir/scripts/bootstrap.sh" \
     --stack react --skill-dir "$(cygpath -w "$installed_skill_dir")" --provider claude
 
-  grep -Fq 'claude plugin marketplace update golfo-marketplace' "$invocation_log"
+  grep -Fq 'claude plugin marketplace update golfo-agent-ready' "$invocation_log"
   [[ "$output" != *"El motor corre desde un checkout"* ]]
 }
 
@@ -1810,7 +1810,7 @@ EOF
   MARKETPLACE_INVOCATION_LOG="$invocation_log" run_bootstrap react
 
   [ "$status" -eq 0 ]
-  grep -Fxq 'claude plugin marketplace update golfo-marketplace' "$invocation_log"
+  grep -Fxq 'claude plugin marketplace update golfo-agent-ready' "$invocation_log"
   [ -f AGENTS.md ]
   [ -f .agents/hooks/sync-marketplace.sh ]
   [ -f .claude/settings.json ]
@@ -1832,7 +1832,7 @@ EOF
       --stack node --skill-dir "$skill_dir" --provider codex
 
   [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-marketplace' "$invocation_log"
+  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
   [ -f .claude/settings.json ]
   [ -f .codex/hooks.json ]
 }
@@ -1927,13 +1927,13 @@ EOF
   HOME="$empty_home" MARKETPLACE_INVOCATION_LOG="$invocation_log" PATH="$fake_bin:$PATH" \
     run bash "$hook" --provider claude
   [ "$status" -eq 0 ]
-  grep -Fxq 'claude plugin marketplace update golfo-marketplace' "$invocation_log"
+  grep -Fxq 'claude plugin marketplace update golfo-agent-ready' "$invocation_log"
 
   : > "$invocation_log"
   HOME="$empty_home" MARKETPLACE_INVOCATION_LOG="$invocation_log" PATH="$fake_bin:$PATH" \
     run bash "$hook" -p codex
   [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-marketplace' "$invocation_log"
+  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
 
   mkdir -p .agents/hooks
   cp "$hook" .agents/hooks/sync-marketplace.sh
@@ -1944,7 +1944,7 @@ EOF
   AGENT_READY_SETUP_FORCE_UPGRADE=1 HOME="$empty_home" MARKETPLACE_INVOCATION_LOG="$invocation_log" \
     PATH="$fake_bin:$PATH" run bash .agents/hooks/sync-marketplace.sh
   [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-marketplace' "$invocation_log"
+  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
 
   run bash "$hook" --provider unsupported
   [ "$status" -ne 0 ]
@@ -2138,7 +2138,7 @@ EOF
 # bats test_tags=area:skill-source
 @test "bootstrap re-resolves replaced versioned marketplace cache after upgrade" {
   fake_bin="$test_root/bin"
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
+  cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready"
   old_source="$cache_root/1.0.0/skills/agent-ready-setup"
   updated_source="$cache_root/2.0.0/skills/agent-ready-setup"
   mkdir -p "$old_source" "$updated_source"
@@ -2163,7 +2163,7 @@ EOF
 
 # bats test_tags=area:skill-source
 @test "bootstrap ignores higher versions from another plugin cache" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace"
+  cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready"
   target_source="$cache_root/golfo-agent-ready/1.9.0/skills/agent-ready-setup"
   unrelated_source="$cache_root/other-plugin/99.0.0/skills/agent-ready-setup"
   mkdir -p "$target_source" "$unrelated_source"
@@ -2191,7 +2191,7 @@ EOF
 # bats test_tags=area:skill-source
 @test "resolvers select highest semantic cache version for Claude and Codex" {
   for provider in claude codex; do
-    cache_root="$test_root/.$provider/plugins/cache/golfo-marketplace/golfo-agent-ready"
+    cache_root="$test_root/.$provider/plugins/cache/golfo-agent-ready/golfo-agent-ready"
     old_source="$cache_root/1.9.0/skills/agent-ready-setup"
     new_source="$cache_root/1.10.2/skills/agent-ready-setup"
     mkdir -p "$old_source" "$new_source"
@@ -2236,7 +2236,7 @@ EOF
 @test "sync hook prefers newest semantic cache over active old source" {
   for provider in claude codex; do
     provider_root="$test_root/.$provider"
-    cache_root="$provider_root/plugins/cache/golfo-marketplace/golfo-agent-ready"
+    cache_root="$provider_root/plugins/cache/golfo-agent-ready/golfo-agent-ready"
     old_source="$cache_root/1.9.0/skills/agent-ready-setup"
     new_source="$cache_root/1.10.2/skills/agent-ready-setup"
     mkdir -p "$old_source" "$new_source"
@@ -2291,7 +2291,7 @@ create_cache_source() {
   local provider_root="$1"
   local version="$2"
   local template="$3"
-  local cache_source="$provider_root/plugins/cache/golfo-marketplace/golfo-agent-ready/$version/skills/agent-ready-setup"
+  local cache_source="$provider_root/plugins/cache/golfo-agent-ready/golfo-agent-ready/$version/skills/agent-ready-setup"
 
   mkdir -p "$cache_source"
   cp -R "$skill_dir"/. "$cache_source"/
@@ -2307,9 +2307,9 @@ EOF
 # bats test_tags=area:sync-hook-cache
 @test "sync hook projects upgraded marketplace snapshot before plugin cache update" {
   claude_snapshot="$test_root/claude-marketplace"
-  codex_snapshot="$test_root/.codex/.tmp/marketplaces/golfo-marketplace"
+  codex_snapshot="$test_root/.codex/.tmp/marketplaces/golfo-agent-ready"
   mkdir -p "$test_root/.claude/plugins"
-  printf '{"golfo-marketplace": {"installLocation": "%s"}}\n' "$claude_snapshot" \
+  printf '{"golfo-agent-ready": {"installLocation": "%s"}}\n' "$claude_snapshot" \
     > "$test_root/.claude/plugins/known_marketplaces.json"
   create_marketplace_snapshot "$claude_snapshot" "2.0.0" "# claude snapshot template"
   create_marketplace_snapshot "$codex_snapshot" "2.0.0" "# codex snapshot template"
@@ -2338,7 +2338,7 @@ EOF
 source_type = "local"
 source = "$test_root/other"
 
-[marketplaces.golfo-marketplace]
+[marketplaces.golfo-agent-ready]
 source_type = "local"
 source = "$local_snapshot"
 EOF
@@ -2362,7 +2362,7 @@ write_codex_marketplace_config() {
 
   mkdir -p "$test_root/.codex"
   cat > "$test_root/.codex/config.toml" <<CONFIG
-[marketplaces.golfo-marketplace]
+[marketplaces.golfo-agent-ready]
 source_type = "$source_type"
 $source_line
 CONFIG
@@ -2372,8 +2372,8 @@ write_recording_codex() {
   cat > "$test_root/bin/codex" <<'FAKE'
 #!/bin/bash
 printf '%s %s\n' "${0##*/}" "$*" >> "$MARKETPLACE_INVOCATION_LOG"
-if [[ "$*" == "plugin marketplace upgrade golfo-marketplace" && "$FAKE_CODEX_MARKETPLACE_TYPE" == local ]]; then
-  echo "Error: marketplace \`golfo-marketplace\` is not configured as a Git marketplace" >&2
+if [[ "$*" == "plugin marketplace upgrade golfo-agent-ready" && "$FAKE_CODEX_MARKETPLACE_TYPE" == local ]]; then
+  echo "Error: marketplace \`golfo-agent-ready\` is not configured as a Git marketplace" >&2
   exit 1
 fi
 FAKE
@@ -2396,14 +2396,14 @@ FAKE
 
   [ "$status" -eq 0 ]
   [ ! -e "$invocation_log" ]
-  [[ "$output" == *"[marketplace-bootstrap] golfo-marketplace es un marketplace Codex local; se omite el upgrade"* ]]
+  [[ "$output" == *"[marketplace-bootstrap] golfo-agent-ready es un marketplace Codex local; se omite el upgrade"* ]]
   grep -Fxq '# local snapshot template' .agents/hooks/check-harness-consistency.sh
 }
 
 # bats test_tags=area:marketplace-upgrade
 @test "bootstrap upgrades a Codex Git marketplace" {
   invocation_log="$test_root/marketplace-invocation.log"
-  write_codex_marketplace_config git 'source = "https://example.invalid/golfo-marketplace.git"'
+  write_codex_marketplace_config git 'source = "https://example.invalid/golfo-agent-ready.git"'
   write_recording_codex
 
   MARKETPLACE_INVOCATION_LOG="$invocation_log" FAKE_CODEX_MARKETPLACE_TYPE=git \
@@ -2411,7 +2411,7 @@ FAKE
       --stack node --skill-dir "$skill_dir" --provider codex
 
   [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-marketplace' "$invocation_log"
+  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
   [[ "$output" == *"[marketplace-bootstrap] Upgrade del marketplace completado."* ]]
 }
 
@@ -2432,7 +2432,7 @@ FAKE
 
   [ "$status" -eq 0 ]
   [ ! -e "$invocation_log" ]
-  [[ "$output" == *"[marketplace-sync] golfo-marketplace es un marketplace Codex local; se omite el upgrade"* ]]
+  [[ "$output" == *"[marketplace-sync] golfo-agent-ready es un marketplace Codex local; se omite el upgrade"* ]]
   grep -Fxq '# local snapshot template' .agents/hooks/check-harness-consistency.sh
 }
 
@@ -2445,7 +2445,7 @@ FAKE
   local_snapshot="$test_root/local-marketplace"
   mkdir -p "$custom_codex_home"
   cat > "$custom_codex_home/config.toml" <<CONFIG
-[marketplaces.golfo-marketplace]
+[marketplaces.golfo-agent-ready]
 source_type = "local"
 source = "$local_snapshot"
 CONFIG
@@ -2457,7 +2457,7 @@ CONFIG
 
   [ "$status" -eq 0 ]
   [ ! -e "$invocation_log" ]
-  [[ "$output" == *"[marketplace-sync] golfo-marketplace es un marketplace Codex local; se omite el upgrade"* ]]
+  [[ "$output" == *"[marketplace-sync] golfo-agent-ready es un marketplace Codex local; se omite el upgrade"* ]]
   grep -Fxq '# local snapshot template' .agents/hooks/check-harness-consistency.sh
 }
 
@@ -2468,7 +2468,7 @@ CONFIG
   local_snapshot="$test_root/local-marketplace"
   mkdir -p "$custom_codex_home"
   cat > "$custom_codex_home/config.toml" <<CONFIG
-[marketplaces.golfo-marketplace]
+[marketplaces.golfo-agent-ready]
 source_type = "local"
 source = "$local_snapshot"
 CONFIG
@@ -2480,14 +2480,14 @@ CONFIG
 
   [ "$status" -eq 0 ]
   [ ! -e "$invocation_log" ]
-  [[ "$output" == *"[marketplace-bootstrap] golfo-marketplace es un marketplace Codex local; se omite el upgrade"* ]]
+  [[ "$output" == *"[marketplace-bootstrap] golfo-agent-ready es un marketplace Codex local; se omite el upgrade"* ]]
   grep -Fxq '# local snapshot template' .agents/hooks/check-harness-consistency.sh
 }
 
 # bats test_tags=area:sync-hook-codex
 @test "sync hook upgrades a Codex Git marketplace" {
   invocation_log="$test_root/marketplace-invocation.log"
-  write_codex_marketplace_config git 'source = "https://example.invalid/golfo-marketplace.git"'
+  write_codex_marketplace_config git 'source = "https://example.invalid/golfo-agent-ready.git"'
   old_source="$(create_cache_source "$test_root/.codex" "1.0.0" "# cache template")"
   write_recording_codex
 
@@ -2498,13 +2498,13 @@ CONFIG
         --stack node
 
   [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-marketplace' "$invocation_log"
+  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
   [[ "$output" == *"[marketplace-sync] Upgrade del marketplace completado."* ]]
 }
 
 # bats test_tags=area:sync-hook-cache
 @test "sync hook keeps newer plugin cache over older marketplace snapshot" {
-  create_marketplace_snapshot "$test_root/.claude/plugins/marketplaces/golfo-marketplace" \
+  create_marketplace_snapshot "$test_root/.claude/plugins/marketplaces/golfo-agent-ready" \
     "1.9.0" "# older snapshot template"
   new_source="$(create_cache_source "$test_root/.claude" "1.10.2" "# newer cache template")"
 
@@ -2522,9 +2522,9 @@ CONFIG
 @test "bootstrap projects upgraded marketplace snapshot before plugin cache update" {
   for provider in claude codex; do
     if [[ "$provider" == "claude" ]]; then
-      snapshot_root="$test_root/.claude/plugins/marketplaces/golfo-marketplace"
+      snapshot_root="$test_root/.claude/plugins/marketplaces/golfo-agent-ready"
     else
-      snapshot_root="$test_root/.codex/.tmp/marketplaces/golfo-marketplace"
+      snapshot_root="$test_root/.codex/.tmp/marketplaces/golfo-agent-ready"
     fi
     create_marketplace_snapshot "$snapshot_root" "2.0.0" "# $provider snapshot template"
     old_source="$(create_cache_source "$test_root/.$provider" "1.9.0" "# stale $provider cache template")"
@@ -2545,7 +2545,7 @@ CONFIG
 
 # bats test_tags=area:skill-snapshot
 @test "bootstrap keeps newer plugin cache over older marketplace snapshot" {
-  create_marketplace_snapshot "$test_root/.claude/plugins/marketplaces/golfo-marketplace" \
+  create_marketplace_snapshot "$test_root/.claude/plugins/marketplaces/golfo-agent-ready" \
     "1.9.0" "# older snapshot template"
   new_source="$(create_cache_source "$test_root/.claude" "1.10.2" "# newer cache template")"
 
@@ -2563,7 +2563,7 @@ CONFIG
 
 # bats test_tags=area:skill-snapshot
 @test "bootstrap reports an explicit source outside the cache for local development" {
-  create_marketplace_snapshot "$test_root/.claude/plugins/marketplaces/golfo-marketplace" \
+  create_marketplace_snapshot "$test_root/.claude/plugins/marketplaces/golfo-agent-ready" \
     "9.0.0" "# snapshot template"
 
   run env -u AGENT_READY_SETUP_SKILL_DIR -u CLAUDE_PLUGIN_ROOT HOME="$test_root" PATH="$test_root/bin:$PATH" \
@@ -2579,7 +2579,7 @@ CONFIG
 
 # bats test_tags=area:skill-source
 @test "bootstrap keeps requested newest cache version instead of downgrading" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
+  cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready"
   old_source="$cache_root/1.9.0/skills/agent-ready-setup"
   new_source="$cache_root/1.10.2/skills/agent-ready-setup"
   mkdir -p "$old_source" "$new_source"
@@ -2602,7 +2602,7 @@ CONFIG
 
 # bats test_tags=area:sync-hook
 @test "sync hook refreshes missing shared helper before projecting assets" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
+  cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready"
   source_dir="$cache_root/1.0.0/skills/agent-ready-setup"
   upgrade_log="$test_root/marketplace.log"
   mkdir -p "$(dirname "$source_dir")"
@@ -2636,7 +2636,7 @@ EOF
 
 # bats test_tags=area:sync-hook
 @test "sync hook preserves local hook when helper remains unavailable after refresh" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-marketplace/golfo-agent-ready"
+  cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready"
   source_dir="$cache_root/1.0.0/skills/agent-ready-setup"
   upgrade_log="$test_root/marketplace.log"
   mkdir -p "$(dirname "$source_dir")" .agents/hooks
@@ -2784,7 +2784,7 @@ EOF
   [ "$(sed -n '3p' "$event_log")" = "merge" ]
   [ "$(wc -l < "$event_log")" -eq 3 ]
   [ ! -e "$bootstrap_log" ]
-  grep -Fxq 'claude plugin marketplace update golfo-marketplace' "$test_root/marketplace.log"
+  grep -Fxq 'claude plugin marketplace update golfo-agent-ready' "$test_root/marketplace.log"
   cmp -s .agents/hooks/sync-marketplace.sh "$source_dir/assets/common/hooks/sync-marketplace.sh"
   cmp -s .agents/hooks/check-harness-consistency.sh "$source_dir/assets/common/hooks/check-harness-consistency.sh"
   cmp -s .agents/rules/go-coding-style.md "$minimal_content/stacks/go/rules/go-coding-style.md"
@@ -3514,14 +3514,14 @@ provider_cli_path() {
   git -C "$marketplace" -c user.name=Test -c user.email=test@example.invalid commit -qm marketplace
   fresh_home="$test_root/fresh-home"
   mkdir -p "$fresh_home"
-  printf '[url "%s"]\n\tinsteadOf = https://github.com/guidomodarelli/golfo-marketplace\n' \
+  printf '[url "%s"]\n\tinsteadOf = https://github.com/guidomodarelli/golfo-agent-ready\n' \
     "$(cd "$marketplace" && (pwd -W 2>/dev/null || pwd))" > "$test_root/fresh-gitconfig"
 
   run env -u AGENT_READY_SETUP_SKILL_DIR -u CLAUDE_PLUGIN_ROOT HOME="$fresh_home" XDG_DATA_HOME="$test_root/d" \
     GIT_CONFIG_GLOBAL="$test_root/fresh-gitconfig" PATH="$fake_bin:$PATH" \
     bash .agents/hooks/sync-marketplace.sh --provider antigravity
   [ "$status" -eq 0 ]
-  [ -f "$test_root/d/agent-ready-setup/marketplaces/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup/SKILL.md" ]
+  [ -f "$test_root/d/agent-ready-setup/marketplaces/golfo-agent-ready/plugins/golfo-agent-ready/skills/agent-ready-setup/SKILL.md" ]
   [[ "$output" == *"Using agent-ready-setup marketplace snapshot"* ]]
   python3 -c 'import json; data = json.load(open(".agents/hooks.json")); assert "agent-ready" in data, data'
 
@@ -3532,5 +3532,5 @@ provider_cli_path() {
     GIT_CONFIG_GLOBAL="$test_root/fresh-gitconfig" AGENT_READY_SETUP_FORCE_UPGRADE=1 PATH="$fake_bin:$PATH" \
     bash .agents/hooks/sync-marketplace.sh --provider antigravity
   [ "$status" -eq 0 ]
-  grep -Fxq '# moved' "$test_root/d/agent-ready-setup/marketplaces/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup/references/updates.md"
+  grep -Fxq '# moved' "$test_root/d/agent-ready-setup/marketplaces/golfo-agent-ready/plugins/golfo-agent-ready/skills/agent-ready-setup/references/updates.md"
 }

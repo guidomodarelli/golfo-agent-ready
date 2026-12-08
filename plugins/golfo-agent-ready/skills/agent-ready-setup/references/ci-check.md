@@ -71,7 +71,7 @@ algún workflow propio, no `agent-ready.yml`), `.gitlab-ci.yml`, `Jenkinsfile`, 
 | `generic` | solo el script, para llamarlo desde cualquier pipeline |
 | `none` | nada; queda registrado que se eligió no configurar el CI |
 
-Todos los proveedores llaman al mismo script, `.agents/ci/agent-ready-check.sh`: clona golfo-marketplace fuera del
+Todos los proveedores llaman al mismo script, `.agents/ci/agent-ready-check.sh`: clona golfo-agent-ready fuera del
 repo, corre `agent-ready check` con los argumentos que reciba y sale con su código. Con `ci.enabled: false` en el
 manifest sale con 0 antes de clonar, así un chequeo apagado no depende de la red. El workflow de GitHub hace el
 checkout con `persist-credentials: false`, para que el `GITHUB_TOKEN` no reemplace el token de los packs privados. Cambiar el proveedor, o pasarlo
@@ -127,8 +127,8 @@ jobs:
           GIT_CONFIG_KEY_0: url.https://oauth2:${{ secrets.AGENT_PACKS_READ_TOKEN }}@github.com/acme/.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/acme/
         run: |
-          git clone --depth 1 https://github.com/guidomodarelli/golfo-marketplace "$RUNNER_TEMP/golfo-marketplace"
-          SKILL_DIR="$RUNNER_TEMP/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup"
+          git clone --depth 1 https://github.com/guidomodarelli/golfo-agent-ready "$RUNNER_TEMP/golfo-agent-ready"
+          SKILL_DIR="$RUNNER_TEMP/golfo-agent-ready/plugins/golfo-agent-ready/skills/agent-ready-setup"
           python3 "$SKILL_DIR/scripts/agent-ready" check
 ```
 
@@ -147,8 +147,8 @@ pipeline {
             set -u
             CHECKOUT="$(mktemp -d)"
             trap 'rm -rf "$CHECKOUT"' EXIT
-            git clone --depth 1 https://github.com/guidomodarelli/golfo-marketplace "$CHECKOUT/golfo-marketplace"
-            SKILL_DIR="$CHECKOUT/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup"
+            git clone --depth 1 https://github.com/guidomodarelli/golfo-agent-ready "$CHECKOUT/golfo-agent-ready"
+            SKILL_DIR="$CHECKOUT/golfo-agent-ready/plugins/golfo-agent-ready/skills/agent-ready-setup"
             export GIT_CONFIG_COUNT=1
             export GIT_CONFIG_KEY_0="url.https://oauth2:${PACKS_TOKEN}@git.example.com/.insteadOf"
             export GIT_CONFIG_VALUE_0="https://git.example.com/"
@@ -167,8 +167,8 @@ Cualquier otro proveedor, con shell y los códigos de salida:
 #!/bin/sh
 CHECKOUT="$(mktemp -d)"
 trap 'rm -rf "$CHECKOUT"' EXIT
-git clone --depth 1 https://github.com/guidomodarelli/golfo-marketplace "$CHECKOUT/golfo-marketplace" || exit 1
-SKILL_DIR="$CHECKOUT/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup"
+git clone --depth 1 https://github.com/guidomodarelli/golfo-agent-ready "$CHECKOUT/golfo-agent-ready" || exit 1
+SKILL_DIR="$CHECKOUT/golfo-agent-ready/plugins/golfo-agent-ready/skills/agent-ready-setup"
 
 python3 "$SKILL_DIR/scripts/agent-ready" check --json > agent-ready-check.json
 check_status=$?

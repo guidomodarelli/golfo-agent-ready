@@ -61,7 +61,7 @@ ANTIGRAVITY_AUTHENTICATION_ERROR = "authentication required"
 # The smallest headless run that tells whether agy is signed in.
 ANTIGRAVITY_PROBE = ("agy", "-p", "Reply with OK.", "--mode", "plan", "--output-format", "json")
 # How each provider updates the golfo-agent-ready plugin, the engine.
-ENGINE_UPDATE_COMMANDS = ("claude plugin update golfo-agent-ready@golfo-marketplace", "codex plugin marketplace upgrade golfo-marketplace",
+ENGINE_UPDATE_COMMANDS = ("claude plugin update golfo-agent-ready@golfo-agent-ready", "codex plugin marketplace upgrade golfo-agent-ready",
                           "hermes plugins update golfo-agent-ready")
 
 

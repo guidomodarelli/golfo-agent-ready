@@ -1,6 +1,6 @@
 #!/bin/bash
 # sync-marketplace.sh
-# Upgrades golfo-marketplace and projects managed Agent Ready assets locally.
+# Upgrades golfo-agent-ready and projects managed Agent Ready assets locally.
 # Runs automatically on session start (SessionStart hook), where it never makes the
 # session wait: it reports the last update and starts the next one detached.
 #

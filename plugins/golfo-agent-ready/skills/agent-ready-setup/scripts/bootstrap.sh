@@ -58,7 +58,7 @@ source "$BOOTSTRAP_SCRIPTS_DIRECTORY/bootstrap-skill-source.sh"
 source "$BOOTSTRAP_SCRIPTS_DIRECTORY/bootstrap-asset-projection.sh"
 
 # shellcheck disable=SC2034
-readonly MARKETPLACE_NAME="golfo-marketplace"
+readonly MARKETPLACE_NAME="golfo-agent-ready"
 # Same value as MISSING_PREREQUISITE_EXIT_CODE in setup-browser-tools.py.
 readonly BROWSER_MISSING_PREREQUISITE_EXIT_CODE=4
 readonly SKILL_NAME="agent-ready-setup"

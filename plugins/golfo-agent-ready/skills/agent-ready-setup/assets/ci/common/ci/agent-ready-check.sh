@@ -17,12 +17,12 @@ if python3 -c 'import json, sys; sys.exit(0 if (json.load(open(sys.argv[1], enco
   exit 0
 fi
 
-marketplace="${AGENT_READY_MARKETPLACE_URL:-https://github.com/guidomodarelli/golfo-marketplace}"
+marketplace="${AGENT_READY_MARKETPLACE_URL:-https://github.com/guidomodarelli/golfo-agent-ready}"
 checkout="$(mktemp -d)" || exit 1
 trap 'rm -rf "$checkout"' EXIT
 
 # Outside the repository: inside it, the CLAUDE.md files of the skill would count as project files.
-git clone --quiet --depth 1 "$marketplace" "$checkout/golfo-marketplace" || exit 1
+git clone --quiet --depth 1 "$marketplace" "$checkout/golfo-agent-ready" || exit 1
 
 if [ -n "${AGENT_READY_GIT_TOKEN:-}" ] && [ -n "${AGENT_READY_GIT_URL:-}" ]; then
   scheme="${AGENT_READY_GIT_URL%%://*}"
@@ -33,4 +33,4 @@ if [ -n "${AGENT_READY_GIT_TOKEN:-}" ] && [ -n "${AGENT_READY_GIT_URL:-}" ]; the
   export GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
 fi
 
-python3 "$checkout/golfo-marketplace/plugins/golfo-agent-ready/skills/agent-ready-setup/scripts/agent-ready" check "$@"
+python3 "$checkout/golfo-agent-ready/plugins/golfo-agent-ready/skills/agent-ready-setup/scripts/agent-ready" check "$@"
