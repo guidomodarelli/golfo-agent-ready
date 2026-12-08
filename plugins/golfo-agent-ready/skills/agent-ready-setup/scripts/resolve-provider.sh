@@ -59,11 +59,13 @@ is_inside_hermes_home() {
   local hermes_home
   local posix_skill_dir
   posix_skill_dir="$(to_posix_path "$skill_dir")"
+  # The whole list first: leaving a process substitution at the first match makes its next printf report a
+  # broken pipe wherever SIGPIPE is ignored.
   while IFS= read -r hermes_home; do
     if [[ "$posix_skill_dir" == "$hermes_home" || "$posix_skill_dir" == "$hermes_home/"* ]]; then
       return 0
     fi
-  done < <(hermes_home_directories)
+  done <<< "$(hermes_home_directories)"
   return 1
 }
 
