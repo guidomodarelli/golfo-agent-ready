@@ -104,7 +104,8 @@ def write_anonymous_configuration(home, project_root, target):
 
 
 def anonymous_environment(home, project_root):
-    """The environment of a visitor: no askpass, no system nor injected configuration and an empty home (no .netrc)."""
+    """The environment of a visitor: no askpass, no configuration of the system, of a repository around ``home`` nor
+    injected, and an empty home (no .netrc)."""
     environment = {name: value for name, value in os.environ.items()
                    if not name.startswith("GIT_") or name in NETWORK_VARIABLES}
     for name in PATH_VARIABLES:
@@ -112,7 +113,7 @@ def anonymous_environment(home, project_root):
             environment[name] = path_from(project_root, environment[name])
     environment.pop("SSH_ASKPASS", None)
     environment.update({"HOME": home, "XDG_CONFIG_HOME": os.path.join(home, ".config"), "GIT_TERMINAL_PROMPT": "0",
-                        "GIT_CONFIG_NOSYSTEM": "1",
+                        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CEILING_DIRECTORIES": os.path.dirname(os.path.realpath(home)),
                         "LC_ALL": "C", "LANGUAGE": "C"})
     return environment
 

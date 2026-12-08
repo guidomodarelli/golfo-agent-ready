@@ -1962,12 +1962,17 @@ PY
   git config --file "$GIT_CONFIG_SYSTEM" http.extraHeader 'X-Office: yes'
   git ls-remote --exit-code "$web_url/header/office.git" > /dev/null
   run python3 - "$skill_dir/scripts" "$project_dir" "$web_url" <<'PY'
-import sys
+import os, sys, tempfile
 sys.path.insert(0, sys.argv[1])
 import agent_ready_remote_visibility as visibility
 root, web = sys.argv[2:]
 print(visibility.url_visibility(root, web.replace("://", "://ana:secret@") + "/private/office.git")[0])
 print(visibility.url_visibility(root, web + "/public/office.git")[0])
+print(visibility.url_visibility(root, web + "/header/office.git")[0])
+# With the temporary folder inside the project, its own configuration does not count either.
+visibility.run_git(root, "config", "http.extraHeader", "X-Office: yes")
+tempfile.tempdir = os.path.join(root, "temporary")
+os.mkdir(tempfile.tempdir)
 print(visibility.url_visibility(root, web + "/header/office.git")[0])
 for url in ("git@github.com:acme/office.git", "ssh://git@github.com:22/acme/office",
             "git@gitlab.com:acme/team/office.git", "ssh://git@ssh.github.com:443/acme/office.git",
@@ -1980,6 +1985,7 @@ PY
   [ ! -e "$test_root/helper.log" ]
   [ "$(printf '%s' "$output" | tr -d '\r')" = "private
 public
+private
 private
 ('https://github.com/acme/office.git', True)
 ('https://github.com/acme/office', True)
