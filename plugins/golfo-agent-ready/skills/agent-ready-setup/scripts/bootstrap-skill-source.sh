@@ -203,7 +203,9 @@ resolve_skill_dir() {
   # that already pass the newest version to the next older cache entry. The
   # snapshot wins unless the cache already holds a newer version, so projection
   # never waits for a provider plugin update.
+  # The whole list first: in the Bash 3.2 of macOS, a process substitution that exits during printf loses the line.
   while IFS= read -r candidate; do
+    [[ -n "$candidate" ]] || continue
     candidate="${candidate%/SKILL.md}"
     if is_valid_skill_dir "$candidate"; then
       if [[ -n "$snapshot_candidate" ]] && \
@@ -214,7 +216,7 @@ resolve_skill_dir() {
       printf '%s\n' "$candidate"
       return 0
     fi
-  done < <(sorted_skill_candidates "$cache_root" "$SKILL_NAME")
+  done <<< "$(sorted_skill_candidates "$cache_root" "$SKILL_NAME")"
 
   if [[ -n "$snapshot_candidate" ]]; then
     printf '%s\n' "$snapshot_candidate"
