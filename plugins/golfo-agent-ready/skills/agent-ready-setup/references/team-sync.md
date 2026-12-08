@@ -41,10 +41,12 @@ repositorio que nadie puede leer sin una cuenta (`sync.visibility: private`, el 
   la máquina hasta que el repositorio sea privado. Lo que ya estaba en el remoto lo pudo leer cualquiera:
   avisarlo y revisarlo.
 - **Si no lo pudo comprobar** (`unknown-visibility`), tampoco sube, y la próxima corrida vuelve a probar. Un
-  servidor que solo atiende por SSH siempre da este resultado.
+  servidor propio al que se llega por SSH da este resultado si no atiende por HTTPS o si publica el
+  repositorio en otra dirección: usar su URL HTTPS como remoto, si tiene una.
 - **Crear el repositorio:** siempre privado, por ejemplo con `gh repo create <cuenta>/<nombre> --private`.
 - **`sync.visibility: any`** apaga el control. Solo si la persona responsable de los documentos lo decide,
-  sabiendo que en un repositorio público cualquiera los puede leer, o si el servidor solo atiende por SSH.
+  sabiendo que en un repositorio público cualquiera los puede leer, o si el servidor solo atiende por SSH y
+  la oficina ya comprobó que no es público.
   Nunca ponerlo para destrabar un `public-remote`: lo que corresponde es hacer privado el repositorio.
 
 Privado no quiere decir que los documentos no salen de la oficina: quedan guardados en el servicio que aloja

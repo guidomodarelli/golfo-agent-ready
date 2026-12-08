@@ -21,15 +21,20 @@ PUBLIC = "public"
 UNKNOWN = "unknown"
 
 CHECK_TIMEOUT_SECONDS = 20
-# What Git says when the server answered and refused an anonymous visitor.
-REFUSED_HINTS = ("could not read username", "could not read password", "authentication failed", "returned error: 401",
-                 "returned error: 403", "returned error: 404", "not found")
+# What Git says when the server has something there and asks a visitor for an account.
+ACCOUNT_HINTS = ("could not read username", "could not read password", "authentication failed", "returned error: 401")
+# What Git says when the server shows a visitor nothing there. It proves the repository is private only when the
+# URL is surely the one of the repository.
+ABSENT_HINTS = ("returned error: 403", "returned error: 404", "not found")
 # The SSH endpoints some hosts offer on port 443, and the host that serves the same repositories over HTTPS.
-WEB_HOSTS = {"ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com", "altssh.bitbucket.org": "bitbucket.org"}
+SSH_ONLY_HOSTS = {"ssh.github.com": "github.com", "altssh.gitlab.com": "gitlab.com", "altssh.bitbucket.org": "bitbucket.org"}
+# The hosts that serve over HTTPS the same path as over SSH. On another server the path can differ.
+SAME_PATH_HOSTS = ("github.com", "gitlab.com", "bitbucket.org", "codeberg.org")
 # [user@]host:path. A host of one letter is a Windows drive.
 SCP_LIKE_URL = re.compile(r"^(?:[^@/\\]+@)?(?P<host>[^:/\\]{2,}):(?P<path>.+)$")
 # How this machine reaches the network, the only settings of the user the anonymous check keeps.
-NETWORK_SETTINGS = ("proxy", "sslCAInfo", "sslBackend")
+NETWORK_SETTINGS = ("proxy", "sslCAInfo", "sslCAPath", "sslBackend", "sslVerify", "schannelCheckRevoke")
+PATH_SETTINGS = ("sslCAInfo", "sslCAPath")
 
 
 def run_git(directory, *arguments, environment=None, timeout=None):
@@ -54,13 +59,14 @@ def ssh_host(alias):
 
 
 def anonymous_url(url):
-    """The URL where a visitor without an account would read ``url``, or None for a folder of this machine."""
+    """(URL where a visitor without an account would read ``url``, whether it is surely the same repository), or
+    None for a folder of this machine."""
     if "://" in url:
         parts = urlsplit(url)
         if parts.scheme == "file":
             return None
         if parts.scheme in ("http", "https"):
-            return urlunsplit((parts.scheme, parts.netloc.rpartition("@")[2], parts.path, "", ""))
+            return urlunsplit((parts.scheme, parts.netloc.rpartition("@")[2], parts.path, "", "")), True
         host, path = parts.hostname or "", parts.path
     else:
         match = SCP_LIKE_URL.match(url)
@@ -68,14 +74,17 @@ def anonymous_url(url):
             return None
         host, path = match.group("host"), match.group("path")
     host = ssh_host(host)
-    return f"https://{WEB_HOSTS.get(host, host)}/{path.lstrip('/')}"
+    host = SSH_ONLY_HOSTS.get(host, host)
+    return f"https://{host}/{path.lstrip('/')}", host in SAME_PATH_HOSTS
 
 
-def write_anonymous_configuration(home, project_root):
-    """A Git configuration without credentials nor URL rewrites, with the network settings of this machine."""
+def write_anonymous_configuration(home, project_root, target):
+    """A Git configuration without credentials nor URL rewrites, with the network settings this machine uses for
+    ``target`` (also the ones of ``http.<url>.*``)."""
     lines = ["[credential]", "\thelper =", "[http]"]
     for name in NETWORK_SETTINGS:
-        value = run_git(project_root, "config", "--get", f"http.{name}").stdout.strip()
+        kind = ("--type=path",) if name in PATH_SETTINGS else ()
+        value = run_git(project_root, "config", *kind, "--get-urlmatch", f"http.{name}", target).stdout.strip()
         if value:
             escaped = value.replace("\\", "\\\\").replace('"', '\\"')
             lines.append(f'\t{name} = "{escaped}"')
@@ -85,22 +94,24 @@ def write_anonymous_configuration(home, project_root):
 
 
 def anonymous_environment(home):
-    """The environment of a visitor: no askpass, no injected configuration and an empty home (no .netrc)."""
+    """The environment of a visitor: no askpass, no system nor injected configuration and an empty home (no .netrc)."""
     environment = {name: value for name, value in os.environ.items()
                    if not name.startswith("GIT_") or name.startswith("GIT_SSL_") or name == "GIT_EXEC_PATH"}
     environment.pop("SSH_ASKPASS", None)
     environment.update({"HOME": home, "XDG_CONFIG_HOME": os.path.join(home, ".config"), "GIT_TERMINAL_PROMPT": "0",
+                        "GIT_CONFIG_NOSYSTEM": "1",
                         "LC_ALL": "C", "LANGUAGE": "C"})
     return environment
 
 
 def url_visibility(project_root, url):
     """(PRIVATE, PUBLIC or UNKNOWN, why it is unknown) of one URL of a remote."""
-    target = anonymous_url(url)
-    if target is None:
+    anonymous = anonymous_url(url)
+    if anonymous is None:
         return PRIVATE, ""
+    target, same_repository = anonymous
     with tempfile.TemporaryDirectory(prefix="agent-ready-visibility-") as home:
-        write_anonymous_configuration(home, project_root)
+        write_anonymous_configuration(home, project_root, target)
         try:
             result = run_git(home, "ls-remote", "--heads", "--", target, environment=anonymous_environment(home),
                              timeout=CHECK_TIMEOUT_SECONDS)
@@ -109,8 +120,12 @@ def url_visibility(project_root, url):
     if result.returncode == 0:
         return PUBLIC, ""
     reason = result.stderr.strip()
-    if any(hint in reason.lower() for hint in REFUSED_HINTS):
+    if any(hint in reason.lower() for hint in ACCOUNT_HINTS):
         return PRIVATE, ""
+    if any(hint in reason.lower() for hint in ABSENT_HINTS):
+        if same_repository:
+            return PRIVATE, ""
+        return UNKNOWN, f"{target} shows nothing, but this server may publish the repository at another address"
     return UNKNOWN, reason.splitlines()[-1] if reason else f"git ls-remote {target} failed"
 
 

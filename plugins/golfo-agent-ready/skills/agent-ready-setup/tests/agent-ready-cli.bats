@@ -1857,6 +1857,8 @@ serve_repositories() {
   git -C "$remote" update-server-info
   mkdir -p "$test_root/web/public"
   cp -R "$remote" "$test_root/web/public/office.git"
+  mkdir -p "$test_root/web/header"
+  cp -R "$remote" "$test_root/web/header/office.git"
   cat > "$test_root/web.py" <<'PY'
 import functools, http.server, os, sys
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -1866,6 +1868,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_header("WWW-Authenticate", 'Basic realm="office"')
             self.send_header("Content-Length", "0")
             self.end_headers()
+            return
+        if self.path.startswith("/header/") and "X-Office" not in self.headers:
+            self.send_error(404)
             return
         super().do_GET()
 server = http.server.HTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=sys.argv[1]))
@@ -1952,6 +1957,10 @@ PY
   export GIT_CONFIG_GLOBAL="$test_root/global.gitconfig"
   git config --global credential.helper "!echo used >> '$test_root/helper.log'; echo username=ana; echo password=x; :"
   git config --global "url.$web_url/public/.insteadOf" "$web_url/private/"
+  # A header of the system configuration that opens /header/.
+  export GIT_CONFIG_SYSTEM="$test_root/system.gitconfig"
+  git config --file "$GIT_CONFIG_SYSTEM" http.extraHeader 'X-Office: yes'
+  git ls-remote --exit-code "$web_url/header/office.git" > /dev/null
   run python3 - "$skill_dir/scripts" "$project_dir" "$web_url" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -1959,9 +1968,10 @@ import agent_ready_remote_visibility as visibility
 root, web = sys.argv[2:]
 print(visibility.url_visibility(root, web.replace("://", "://ana:secret@") + "/private/office.git")[0])
 print(visibility.url_visibility(root, web + "/public/office.git")[0])
+print(visibility.url_visibility(root, web + "/header/office.git")[0])
 for url in ("git@github.com:acme/office.git", "ssh://git@github.com:22/acme/office",
             "git@gitlab.com:acme/team/office.git", "ssh://git@ssh.github.com:443/acme/office.git",
-            "https://ana:secret@git.acme.io:8443/office.git", "C:/office.git", "/srv/office.git",
+            "https://ana:secret@git.acme.io:8443/office.git", "git@git.acme.io:/srv/git/office.git", "C:/office.git", "/srv/office.git",
             "file:///srv/office.git"):
     print(visibility.anonymous_url(url))
 PY
@@ -1970,14 +1980,54 @@ PY
   [ ! -e "$test_root/helper.log" ]
   [ "$(printf '%s' "$output" | tr -d '\r')" = "private
 public
-https://github.com/acme/office.git
-https://github.com/acme/office
-https://gitlab.com/acme/team/office.git
-https://github.com/acme/office.git
-https://git.acme.io:8443/office.git
+private
+('https://github.com/acme/office.git', True)
+('https://github.com/acme/office', True)
+('https://gitlab.com/acme/team/office.git', True)
+('https://github.com/acme/office.git', True)
+('https://git.acme.io:8443/office.git', True)
+('https://git.acme.io/srv/git/office.git', False)
 None
 None
 None" ]
+}
+
+@test "a server reached by SSH is not private because the address guessed for it shows nothing" {
+  setup_office_remote
+  serve_repositories
+  run python3 - "$skill_dir/scripts" "$project_dir" "$web_url" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import agent_ready_remote_visibility as visibility
+root, web = sys.argv[2:]
+# The address each kind of remote gives, on the server of this test.
+for address, same_repository in (("/srv/git/office.git", False), ("/srv/git/office.git", True), ("/private/office.git", False)):
+    visibility.anonymous_url = lambda url: (web + address, same_repository)
+    print(visibility.url_visibility(root, "git@git.acme.io:/srv/git/office.git")[0])
+PY
+  stop_repositories
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s' "$output" | tr -d '\r' | paste -sd, -)" = "unknown,private,private" ]
+}
+
+@test "the visibility check keeps the network settings this machine has for that server" {
+  setup_office_remote
+  export GIT_CONFIG_GLOBAL="$test_root/global.gitconfig"
+  git config --global http.proxy http://general.example:3128
+  git config --global http.https://git.acme.io/.proxy http://office.example:3128
+  git config --global http.https://git.acme.io/.sslCAInfo "$test_root/office.pem"
+  git config --global http.https://git.acme.io/.extraHeader 'Authorization: Basic eDp5'
+  mkdir -p "$test_root/visitor"
+  run python3 - "$skill_dir/scripts" "$project_dir" "$test_root/visitor" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import agent_ready_remote_visibility as visibility
+visibility.write_anonymous_configuration(sys.argv[3], sys.argv[2], "https://git.acme.io/office.git")
+PY
+  [ "$status" -eq 0 ]
+  [ "$(git config --file "$test_root/visitor/.gitconfig" http.proxy)" = "http://office.example:3128" ]
+  [[ "$(git config --file "$test_root/visitor/.gitconfig" http.sslCAInfo)" == *office.pem ]]
+  ! grep -qi 'authorization' "$test_root/visitor/.gitconfig"
 }
 
 @test "doctor checks the remote of the team sync and lists the conflicts that wait for a person" {
