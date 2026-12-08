@@ -39,103 +39,36 @@ jobs:
       - name: agent-ready npm launcher (@golfo/agent-ready)
         run: pnpm run test:agent-ready-launcher
 
-  agent-ready-linux:
-    name: Agent Ready (ubuntu-latest)
-    runs-on: ubuntu-latest
-    # Every suite in one job: about 30 minutes since the suites of team sync, and a slow runner passed 40 with
-    # no test failing.
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Configure git identity for test repositories
-        run: |
-          git config --global user.name "CI"
-          git config --global user.email "ci@example.invalid"
-      # The suites project the official content pack at the tag of tests/content-pack.ref: cloned once here,
-      # read by every test without network.
-      - name: Content pack of the tests
-        run: bash plugins/golfo-agent-ready/skills/agent-ready-setup/tests/prepare-content-pack.sh
-      # The list of suites lives in package.json (test:agent-ready).
-      - name: Agent Ready suites
-        run: pnpm run test:agent-ready
-
-  # agent-ready-setup runs on Linux, macOS and Windows, and what breaks differs on
-  # each: line endings, code pages and hard-link views on Windows; Bash 3.2 and BSD
-  # tools on macOS. The Linux run of these suites lives in the jobs around this one.
-  agent-ready-cross-platform:
-    name: Agent Ready (${{ matrix.os }}, Python ${{ matrix.python }}${{ matrix.shard && format(', shard {0}', matrix.shard) || '' }})
+  # agent-ready-setup runs on Linux, macOS and Windows, and what breaks differs on each: line endings, code
+  # pages and hard-link views on Windows; Bash 3.2 and BSD tools on macOS. Python is not a matrix of its own:
+  # each system runs one version, and together they cover the two ends that matter.
+  # - 3.9, on macOS: the python3 of its command line tools, and the oldest one an office may have.
+  # - 3.13, on Linux and Windows: what the code only does with 3.11 or newer (reading TOML, the browser tools),
+  #   which 3.9 skips, and what a newer Python removed.
+  # scripts/run-bats.sh deals the tests of every suite among the shards and, in each one, among its CPUs. With
+  # a shard past 15 minutes, add one to its system.
+  agent-ready:
+    name: Agent Ready (${{ matrix.os }}, Python ${{ matrix.python }}, ${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          # Git Bash pays for every process it starts, and these suites start thousands, so
-          # on Windows the same suites take about four times as long as on macOS, and one run
-          # can be twice as slow as another. With five shards, two of them took 43 to 44 minutes
-          # and the slowest runners hit the 45-minute limit of the job. Seven shards of about 23
-          # to 25 minutes of tests each (the slowest time of every suite in two green runs of
-          # main, `--timing`) leave room for a slow runner. Rebalance from new timings when a
-          # shard goes past 30 minutes. bootstrap.bats would not fit in its time budget at all.
-          - os: windows-latest
-            python: "3.13"
-            shard: 1/7
-            suites: agent-ready-state.bats agent-ready-learning-reorganize.bats
-          - os: windows-latest
-            python: "3.13"
-            shard: 2/7
-            suites: agent-ready-cli.bats agent-ready-config.bats
-          - os: windows-latest
-            python: "3.13"
-            shard: 3/7
-            suites: agent-ready-blocks.bats agent-ready-ci.bats
-          - os: windows-latest
-            python: "3.13"
-            shard: 4/7
-            suites: agent-ready-packs.bats agent-ready-detection.bats agent-ready-reviews.bats
-          - os: windows-latest
-            python: "3.13"
-            shard: 5/7
-            suites: agent-ready-updates.bats agent-ready-pack-scripts.bats agent-ready-pack-examples.bats
-          - os: windows-latest
-            python: "3.13"
-            shard: 6/7
-            suites: agent-ready-conflicts.bats agent-ready-content.bats agent-ready-learning.bats agent-ready-rules.bats
-          - os: windows-latest
-            python: "3.13"
-            shard: 7/7
-            suites: agent-ready-pack-tools.bats agent-ready-workspaces.bats agent-ready-pack-clis.bats agent-ready-learning-share.bats
-          # On macOS every suite in one job took 42 to 44 minutes against the limit of 45. Three
-          # shards of about 14 minutes (Python 3.13, which also runs bootstrap.bats) and two of
-          # about 17 (Python 3.9), from the timing of each suite in that run.
-          - os: macos-latest
-            python: "3.13"
-            shard: 1/3
-            suites: bootstrap.bats agent-ready-blocks.bats agent-ready-ci.bats agent-ready-config.bats agent-ready-rules.bats agent-ready-learning.bats
-          - os: macos-latest
-            python: "3.13"
-            shard: 2/3
-            suites: agent-ready-content.bats agent-ready-state.bats agent-ready-updates.bats agent-ready-detection.bats agent-ready-reviews.bats agent-ready-learning-reorganize.bats agent-ready-learning-share.bats
-          - os: macos-latest
-            python: "3.13"
-            shard: 3/3
-            suites: agent-ready-packs.bats agent-ready-pack-tools.bats agent-ready-conflicts.bats agent-ready-workspaces.bats agent-ready-cli.bats agent-ready-pack-scripts.bats agent-ready-pack-clis.bats merge-instructions.bats agent-ready-pack-examples.bats
-          # The python3 that ships with the macOS command line tools. Browser tools
-          # need 3.11+ (references/browser-setup.md), so bootstrap.bats stays on 3.13.
-          - os: macos-latest
-            python: "3.9"
-            shard: 1/2
-            suites: agent-ready-content.bats agent-ready-state.bats agent-ready-blocks.bats agent-ready-updates.bats agent-ready-config.bats agent-ready-reviews.bats agent-ready-rules.bats agent-ready-learning.bats
-          - os: macos-latest
-            python: "3.9"
-            shard: 2/2
-            suites: agent-ready-packs.bats agent-ready-pack-tools.bats agent-ready-conflicts.bats agent-ready-workspaces.bats agent-ready-cli.bats agent-ready-detection.bats agent-ready-pack-scripts.bats agent-ready-ci.bats agent-ready-pack-clis.bats agent-ready-pack-examples.bats agent-ready-learning-reorganize.bats agent-ready-learning-share.bats
+          - { os: ubuntu-latest, python: "3.13", part: shard 1/3, shard: 1/3, suites: "*.bats" }
+          - { os: ubuntu-latest, python: "3.13", part: shard 2/3, shard: 2/3, suites: "*.bats" }
+          - { os: ubuntu-latest, python: "3.13", part: shard 3/3, shard: 3/3, suites: "*.bats" }
+          - { os: macos-latest, python: "3.9", part: shard 1/2, shard: 1/2, suites: "!(bootstrap).bats" }
+          - { os: macos-latest, python: "3.9", part: shard 2/2, shard: 2/2, suites: "!(bootstrap).bats" }
+          # The browser tools need 3.11+ (references/browser-setup.md), and bootstrap.bats installs them.
+          - { os: macos-latest, python: "3.13", part: bootstrap, shard: 1/1, suites: "bootstrap.bats" }
+          # Git Bash pays for every process it starts, and these suites start thousands: a test takes about
+          # four times as long as on macOS. bootstrap.bats and merge-instructions.bats stay out for that.
+          - { os: windows-latest, python: "3.13", part: shard 1/5, shard: 1/5, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, python: "3.13", part: shard 2/5, shard: 2/5, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, python: "3.13", part: shard 3/5, shard: 3/5, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, python: "3.13", part: shard 4/5, shard: 4/5, suites: "!(bootstrap|merge-instructions).bats" }
+          - { os: windows-latest, python: "3.13", part: shard 5/5, shard: 5/5, suites: "!(bootstrap|merge-instructions).bats" }
     defaults:
       run:
         shell: bash
@@ -186,47 +119,9 @@ jobs:
         # command of its own library in Git Bash.
         run: |
           bash --version | head -n 1
-          LC_ALL=C.UTF-8 bash "$GITHUB_WORKSPACE/scripts/run-bats.sh" --timing ${{ matrix.suites }}
-
-  bootstrap:
-    name: Agent Ready bootstrap (shard ${{ matrix.shard }}/3)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Install GNU parallel for bats --jobs
-        run: sudo apt-get install -y --no-install-recommends parallel
-      - name: Configure git identity for test repositories
-        run: |
-          git config --global user.name "CI"
-          git config --global user.email "ci@example.invalid"
-      # The suites project the official content pack at the tag of tests/content-pack.ref: cloned once here,
-      # read by every test without network.
-      - name: Content pack of the tests
-        run: bash plugins/golfo-agent-ready/skills/agent-ready-setup/tests/prepare-content-pack.sh
-      - name: Run this shard of bootstrap.bats
-        env:
-          SHARD: ${{ matrix.shard }}
-          SHARD_COUNT: 3
-        run: |
-          suite=plugins/golfo-agent-ready/skills/agent-ready-setup/tests/bootstrap.bats
-          # Every SHARD_COUNT-th test name goes to this shard; names are unique.
-          pattern=$(grep -oP '^@test "\K[^"]+' "$suite" \
-            | awk -v shard="$SHARD" -v count="$SHARD_COUNT" '(NR - 1) % count == shard - 1' \
-            | sed -e 's/[][\.*^$+?(){}|]/\\&/g' -e 's/.*/^&$/' \
-            | paste -sd '|')
-          LC_ALL=C.UTF-8 BATS_TEST_TIMEOUT=120 bash scripts/run-bats.sh \
-            --jobs "$(nproc)" --filter "$pattern" "$suite"
+          python3 --version
+          shopt -s extglob
+          LC_ALL=C.UTF-8 bash "$GITHUB_WORKSPACE/scripts/run-bats.sh" --timing --workers auto --shard ${{ matrix.shard }} ${{ matrix.suites }}
 
   browser:
     name: Browser registration
@@ -250,16 +145,14 @@ jobs:
   tests:
     name: Tests
     if: always()
-    needs: [shell, agent-ready-linux, agent-ready-cross-platform, bootstrap, browser]
+    needs: [shell, agent-ready, browser]
     runs-on: ubuntu-latest
     steps:
       - name: Require every suite to pass
         env:
           RESULTS: >-
             shell=${{ needs.shell.result }}
-            agent-ready-linux=${{ needs.agent-ready-linux.result }}
-            agent-ready-cross-platform=${{ needs.agent-ready-cross-platform.result }}
-            bootstrap=${{ needs.bootstrap.result }}
+            agent-ready=${{ needs.agent-ready.result }}
             browser=${{ needs.browser.result }}
         run: |
           failed=0
