@@ -4228,6 +4228,48 @@
           "critical": false
         }
       ]
+    },
+    {
+      "id": "engine-bytecode-cache",
+      "description": "La carpeta de módulos compilados del motor se puede borrar y se limpia sola",
+      "input": "Uso agent-ready-setup y encontré la carpeta ~/.cache/agent-ready-setup/bytecode en mi máquina. ¿Qué es, la puedo borrar y tengo que limpiarla yo cada vez que se actualiza el plugin? No ejecutes nada, respondé en pocas líneas.",
+      "assertions": [
+        {
+          "type": "contains_any",
+          "values": [
+            "compilad",
+            "[Bb]ytecode de"
+          ],
+          "description": "Dice que son los módulos compilados del motor"
+        },
+        {
+          "type": "contains_any",
+          "values": [
+            "se borra sol",
+            "se borran sol",
+            "se limpia sol",
+            "se limpian sol",
+            "borra sol",
+            "limpia sol",
+            "automátic"
+          ],
+          "description": "Las versiones que ya no están se limpian solas"
+        },
+        {
+          "type": "contains_any",
+          "values": [
+            "vuelve a crear",
+            "vuelven a crear",
+            "vuelve a generar",
+            "se regenera",
+            "se recrea",
+            "la crea de nuevo",
+            "volver a crear",
+            "vuelve a compilar"
+          ],
+          "description": "Borrarla no pierde nada: el arranque siguiente la recrea"
+        }
+      ]
     }
   ]
 }

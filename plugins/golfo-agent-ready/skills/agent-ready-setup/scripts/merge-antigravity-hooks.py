@@ -15,7 +15,12 @@ import os
 import sys
 
 # The merge logic loads from this script's own directory, so both stay on one version.
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import agent_ready_runtime  # noqa: E402
+
+agent_ready_runtime.keep_bytecode_in_cache()
 
 import agent_ready_antigravity_hooks as antigravity_hooks  # noqa: E402
 

@@ -1858,7 +1858,7 @@ serve_repositories() {
   mkdir -p "$test_root/web/header"
   cp -R "$remote" "$test_root/web/header/office.git"
   cat > "$test_root/web.py" <<'PY'
-import functools, http.server, os, sys
+import functools, http.server, os, socketserver, sys
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/private/"):
@@ -1871,9 +1871,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         super().do_GET()
-server = http.server.HTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=sys.argv[1]))
+# Not HTTPServer: it looks up the name of the address when it starts, which takes many seconds on some Macs.
+server = socketserver.TCPServer(("127.0.0.1", 0), functools.partial(Handler, directory=sys.argv[1]))
 with open(sys.argv[2] + ".new", "w") as handle:
-    handle.write(str(server.server_port))
+    handle.write(str(server.server_address[1]))
 os.replace(sys.argv[2] + ".new", sys.argv[2])
 # It ends by itself when a test fails before stopping it.
 server.timeout = 60
