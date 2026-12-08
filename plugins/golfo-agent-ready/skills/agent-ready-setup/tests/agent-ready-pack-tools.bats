@@ -529,8 +529,7 @@ PY2
   [[ "$output" == *"MCP server base-docs (acme/base) and MCP server acme-docs (acme/kafka-interno) both provide docs-search"* ]]
   run_cli conflicts --pack . --offline --json
   [ "$status" -eq 6 ]
-  [ "$(printf '%s' "$output" | python3 -c 'import json, sys; print(json.load(sys.stdin)["found"])' | tr -d '
-')" = "True" ]
+  [ "$(printf '%s' "$output" | python3 -c 'import json, sys; print(json.load(sys.stdin)["found"])' | tr -d '\r')" = "True" ]
 
   # A profile that does not resolve is an error of the pack, not a conflict.
   python3 - "$pack_repository/agent-ready-pack.json" <<'PY2'
