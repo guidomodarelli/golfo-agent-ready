@@ -488,7 +488,8 @@ PY
     printf '#!%s\nexec "%s" "$@"\n' "$BASH" "$(command -v "$tool")" > "codex-only-bin/$tool"
     chmod +x "codex-only-bin/$tool"
   done
-  only_codex="$PWD/codex-only-bin:$(dirname "$(command -v git)"):$(dirname "$(command -v python3)")"
+  source "$BATS_TEST_DIRNAME/provider-free-path.bash"
+  only_codex="$PWD/codex-only-bin:$(provider_free_path "$(dirname "$(command -v git)")" "$(dirname "$(command -v python3)")")"
   payload='{"tool_name":"apply_patch","tool_input":{"command":"*** Update File: .agents/rules/testing.md"}}'
 
   run env PATH="$only_codex" "$BASH" "$hook" <<< "$payload"
