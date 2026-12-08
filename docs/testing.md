@@ -38,7 +38,7 @@ completos, y en Git Bash cada proceso cuesta unos 40 ms. Corridas en serie con `
 
 | Suite | Tests | En serie |
 |---|---|---|
-| `bootstrap.bats` | 133 | ~32 min |
+| `bootstrap.bats` | 132 | ~32 min |
 | `agent-ready-state.bats` | 52 | ~14 min |
 | `merge-instructions.bats` | 35 | ~3 min |
 
@@ -73,9 +73,8 @@ uno del motor, de la CI o sin regla corre todos. Para ver qué correría tu rama
 exige que pasen los elegidos. No hay una selección por módulo del motor porque ahorraría poco: casi todos los tests instalan
 Agent Ready completo, así que pasan por los mismos módulos.
 
-Los tests se repiten en Linux, macOS y Windows, que es donde aparecen los errores distintos, siempre
-con Python 3.13, el más viejo que acepta el motor. En Windows no corren `bootstrap.bats` ni `merge-instructions.bats`, por
-lo que tardan.
+Todas las suites se repiten en Linux, macOS y Windows, que es donde aparecen los errores distintos, siempre
+con Python 3.13, el más viejo que acepta el motor.
 
 `pnpm run test:browser` ejecuta pruebas de registro browser desde el venv local,
 sin descargar dependencias. La prueba de lanzamiento real es opt-in mediante
