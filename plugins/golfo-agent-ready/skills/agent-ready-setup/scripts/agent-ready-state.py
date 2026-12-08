@@ -18,10 +18,14 @@ import argparse
 import os
 import sys
 
-# Shared modules load from this script's own directory and leave no bytecode beside
-# the skill source, which may be a read-only snapshot.
+# Shared modules load from this script's own directory, with their bytecode in the per-user cache
+# (agent_ready_runtime.py).
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import agent_ready_runtime  # noqa: E402
+
+agent_ready_runtime.keep_bytecode_in_cache()
 
 import agent_ready_removal as removal  # noqa: E402
 from agent_ready_background import command_background_update, command_update_report  # noqa: E402

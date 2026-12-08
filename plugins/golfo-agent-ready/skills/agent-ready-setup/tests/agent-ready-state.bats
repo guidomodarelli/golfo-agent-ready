@@ -1452,3 +1452,62 @@ frontmatter_line() {
   [ "$(frontmatter_line .claude/agents/access-reviewer.md model)" = 'model: sonnet' ]
   [ "$(frontmatter_line .claude/agents/access-reviewer.md tools)" = 'tools: Read, Grep, Glob' ]
 }
+
+# A copy of the engine, as an installed version of the plugin.
+install_engine_copy() {
+  mkdir -p "$1"
+  cp -R "$skill_dir/scripts" "$skill_dir/assets" "$1/"
+  find "$1" -name __pycache__ -prune -exec rm -rf {} +
+}
+
+bytecode_files() {
+  find "$XDG_CACHE_HOME/agent-ready-setup/bytecode" -name '*.pyc' 2>/dev/null | wc -l | tr -d ' '
+}
+
+@test "the engine compiles its modules once, in the per-user cache and never beside its scripts" {
+  export XDG_CACHE_HOME="$test_root/bytecode-cache"
+  unset PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX
+  install_engine_copy "$test_root/version-1"
+  printf '{}\n' > "$test_root/hooks.json"
+
+  # Python's own switch still wins.
+  python3 -B "$test_root/version-1/scripts/agent-ready" --help > /dev/null
+  [ ! -e "$XDG_CACHE_HOME" ]
+
+  python3 "$test_root/version-1/scripts/agent-ready" --help > /dev/null
+  python3 "$test_root/version-1/scripts/agent-ready-state.py" --help > /dev/null
+  python3 "$test_root/version-1/scripts/render-codex-agent.py" --help > /dev/null
+  run python3 "$test_root/version-1/scripts/agent-ready-merge"
+  [ "$status" -eq 2 ]
+  run python3 "$test_root/version-1/scripts/merge-antigravity-hooks.py" "$test_root/hooks.json" "$test_root/hooks.json"
+  [ -z "$(find "$test_root/version-1" -name __pycache__)" ]
+  compiled="$(bytecode_files)"
+  [ "$compiled" -gt 20 ]
+  python3 "$test_root/version-1/scripts/agent-ready-state.py" --help > /dev/null
+  [ "$(bytecode_files)" = "$compiled" ]
+
+  # A version that changes a module in its place is compiled again, not run from the cache.
+  printf '\nraise SystemExit("the changed module runs")\n' >> "$test_root/version-1/scripts/agent_ready_common.py"
+  run python3 "$test_root/version-1/scripts/agent-ready-state.py" --help
+  [[ "$output" == *"the changed module runs"* ]]
+}
+
+@test "the bytecode of a version goes when the version is gone, and an engine without a cache still runs" {
+  export XDG_CACHE_HOME="$test_root/bytecode-cache"
+  unset PYTHONDONTWRITEBYTECODE PYTHONPYCACHEPREFIX
+  install_engine_copy "$test_root/version-1"
+  install_engine_copy "$test_root/version-2"
+  install_engine_copy "$test_root/version-3"
+  python3 "$test_root/version-1/scripts/agent-ready-state.py" --help > /dev/null
+  python3 "$test_root/version-2/scripts/agent-ready-state.py" --help > /dev/null
+  [ "$(ls "$XDG_CACHE_HOME/agent-ready-setup/bytecode" | wc -l | tr -d ' ')" = 2 ]
+  rm -rf "$test_root/version-1"
+  python3 "$test_root/version-3/scripts/agent-ready-state.py" --help > /dev/null
+  [ "$(ls "$XDG_CACHE_HOME/agent-ready-setup/bytecode" | wc -l | tr -d ' ')" = 2 ]
+  ! grep -rq "version-1" "$XDG_CACHE_HOME/agent-ready-setup/bytecode" --include=source
+
+  printf 'a file\n' > "$test_root/not-a-directory"
+  XDG_CACHE_HOME="$test_root/not-a-directory" run python3 "$test_root/version-2/scripts/agent-ready-state.py" --help
+  [ "$status" -eq 0 ]
+  [ -z "$(find "$test_root/version-2" -name __pycache__)" ]
+}

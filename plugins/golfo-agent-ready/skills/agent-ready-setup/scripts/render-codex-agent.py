@@ -16,7 +16,12 @@ import sys
 
 # The rendering logic loads from this script's own directory, so both stay on one version.
 SCRIPT_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
 sys.path.insert(0, SCRIPT_DIRECTORY)
+
+import agent_ready_runtime  # noqa: E402
+
+agent_ready_runtime.keep_bytecode_in_cache()
 
 import agent_ready_agent_metadata as agent_metadata  # noqa: E402
 from agent_ready_codex_agents import render_codex_agent_file  # noqa: E402

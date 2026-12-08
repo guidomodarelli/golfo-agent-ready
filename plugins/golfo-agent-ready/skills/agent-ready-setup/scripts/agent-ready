@@ -4,9 +4,13 @@
 import os
 import sys
 
-# Load the engine from this installation and leave no bytecode beside a read-only snapshot.
+# Load the engine from this installation, with its bytecode in the per-user cache (agent_ready_runtime.py).
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import agent_ready_runtime  # noqa: E402
+
+agent_ready_runtime.keep_bytecode_in_cache()
 
 from agent_ready_cli import main  # noqa: E402
 

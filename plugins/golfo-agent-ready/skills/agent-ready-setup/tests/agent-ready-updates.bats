@@ -786,7 +786,8 @@ PY
   [ "$status" -eq 0 ]
   [[ "$output" == *"skipped (ci.enabled: false)"* ]]
   [ ! -e "$cli_calls" ]
-  [ ! -e "$XDG_CACHE_HOME/agent-ready-setup" ]
+  # Only the compiled modules of the engine, which every command leaves there.
+  [ "$(ls "$XDG_CACHE_HOME/agent-ready-setup")" = bytecode ]
   rm "$fake_bin/git" "$fake_bin/bash"
   [ "$(tree_fingerprint)" = "$before" ]
 }
