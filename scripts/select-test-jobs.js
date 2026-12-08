@@ -30,8 +30,9 @@ const SKILL = 'plugins/golfo-agent-ready/skills/agent-ready-setup';
 const RULES = [
   // agent-ready-config.bats compares this page with the one the engine generates.
   { pattern: new RegExp(`^${SKILL}/references/configuration-keys\\.md$`), jobs: ['agent-ready'] },
-  // validate-portable-plugins reads the frontmatter of the skill and the manifests.
-  { pattern: new RegExp(`^${SKILL}/SKILL\\.md$`), jobs: ['shell'] },
+  // validate-portable-plugins reads the manifests, the skill and any SKILL.md nested in it, which Hermes would
+  // install as another skill.
+  { pattern: new RegExp(`^${SKILL}/((evals|references)/(.+/)?)?SKILL\\.md$`), jobs: ['shell'] },
   { pattern: /^plugins\/golfo-agent-ready\/(\.claude-plugin\/|\.codex-plugin\/)?plugin\.json$/, jobs: ['shell'] },
   // Documentation and evals, which no test reads. The Markdown under assets/ is what the engine installs.
   { pattern: new RegExp(`^${SKILL}/(references/.+\\.md|evals/.+|AGENTS\\.md|CLAUDE\\.md)$`), jobs: [] },

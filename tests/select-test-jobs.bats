@@ -49,6 +49,11 @@ selected_jobs() {
   [ "$(selected_jobs)" = "shell agent-ready browser" ]
 }
 
+@test "a SKILL.md nested in the evals selects the validation of the plugins" {
+  change "$skill/evals/fixtures/SKILL.md"
+  [ "$(selected_jobs)" = "shell" ]
+}
+
 @test "the engine, the CI and a file without a rule select every job, even beside documentation" {
   for changed_file in "$skill/scripts/engine.py" .github/workflows/tests.yml scripts/select-test-jobs.js new-tool.toml; do
     change README.md "$changed_file"
