@@ -22,6 +22,7 @@ from agent_ready_config import (
 )
 from agent_ready_options import SOURCES_ENABLED_KEY, SOURCES_PACKS_KEY, SUPPORTED_PROVIDERS, WORKSPACES_KEY
 from agent_ready_packs import FULL_COMMIT, SOURCE_TYPE_GIT, parse_profile_sources
+from agent_ready_runtime import MINIMUM_PYTHON_TEXT, UNSUPPORTED_PYTHON_STATUS
 
 CLI_NAME = "agent-ready"
 SCRIPT_DIRECTORY = os.path.dirname(os.path.abspath(__file__))
@@ -58,6 +59,7 @@ EXIT_STATUS_HELP = f"""exit status:
   {EXIT_SOURCE_UNAVAILABLE}    a profile source is not available
   {EXIT_CONFLICTS}    conflicts between the profiles (conflicts, and check with ci.conflicts)
   {EXIT_PRIVATE_FILES}    files of the memory of Engram (.engram/) are versioned (check)
+  {UNSUPPORTED_PYTHON_STATUS}    python3 is older than {MINIMUM_PYTHON_TEXT}
   {EXIT_CANCELLED}  cancelled"""
 
 

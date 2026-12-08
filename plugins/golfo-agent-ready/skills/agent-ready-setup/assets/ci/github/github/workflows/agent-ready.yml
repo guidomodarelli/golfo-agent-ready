@@ -18,6 +18,9 @@ jobs:
         with:
           # The GITHUB_TOKEN header would replace the token of private packs in every later Git call.
           persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
       - name: Check that Agent Ready is up to date
         env:
           AGENT_READY_GIT_TOKEN: ${{ secrets.AGENT_READY_GIT_TOKEN }}

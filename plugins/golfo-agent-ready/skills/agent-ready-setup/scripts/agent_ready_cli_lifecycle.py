@@ -34,6 +34,7 @@ from agent_ready_profiles import ENGINE_PROBLEM_ENGINE, engine_requirements
 from agent_ready_options import ANTIGRAVITY_PROVIDER, PROVIDERS_KEY
 from agent_ready_packs import SOURCE_TYPE_GIT, SOURCE_TYPE_PATH
 from agent_ready_prompts import ask_confirmation, can_prompt, equivalent_command
+from agent_ready_runtime import MINIMUM_PYTHON, MINIMUM_PYTHON_TEXT
 
 # ---------------------------------------------------------------------------
 # doctor
@@ -45,8 +46,6 @@ CHECK_WARNING = "warning"
 CHECK_SKIPPED = "skipped"
 CHECK_SYMBOLS = {CHECK_OK: "✓", CHECK_MISSING: "✗", CHECK_WARNING: "!", CHECK_SKIPPED: "-"}
 CHECK_COLORS = {CHECK_OK: "ok", CHECK_MISSING: "error", CHECK_WARNING: "warning", CHECK_SKIPPED: "muted"}
-# The lockfile declares the same minimum; the hooks run python3 from PATH.
-MINIMUM_PYTHON = (3, 8)
 PROBE_TIMEOUT_SECONDS = 30
 PYTHON_VERSION_PATTERN = re.compile(r"Python (\d+)\.(\d+)")
 HOOK_SCRIPTS_DIRECTORY = ".agents/hooks/"
@@ -116,20 +115,17 @@ def check_bash():
 
 
 def check_python():
-    """This interpreter, and the python3 that the hooks of every session run."""
+    """The python3 that the hooks of every session run: this interpreter already has the version the engine needs."""
     running = ".".join(str(part) for part in sys.version_info[:3])
-    minimum = ".".join(str(part) for part in MINIMUM_PYTHON)
-    if sys.version_info[:2] < MINIMUM_PYTHON:
-        return check("python", CHECK_MISSING, f"Python {running} is older than {minimum}", f"install Python {minimum} or newer")
     status, output = run_in_hook_shell("python3 --version")
     if status != 0:
         return check("python", CHECK_MISSING, "python3 is not on PATH, and the session hooks run it",
-                     f"install Python {minimum} or newer and make python3 reachable from PATH")
+                     f"install Python {MINIMUM_PYTHON_TEXT} or newer and make python3 reachable from PATH")
     # The hooks run this python3, which can be older than the interpreter running doctor.
     version = PYTHON_VERSION_PATTERN.search(" ".join(output))
     if not version or (int(version.group(1)), int(version.group(2))) < MINIMUM_PYTHON:
         return check("python", CHECK_MISSING, f"the python3 on PATH, which the session hooks run, reports '{output[0]}'",
-                     f"install Python {minimum} or newer and put it first on PATH as python3")
+                     f"install Python {MINIMUM_PYTHON_TEXT} or newer and put it first on PATH as python3")
     return check("python", CHECK_OK, f"{output[0]} on PATH (this run: Python {running})")
 
 

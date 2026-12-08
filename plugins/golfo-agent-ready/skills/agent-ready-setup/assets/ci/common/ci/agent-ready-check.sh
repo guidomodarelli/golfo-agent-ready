@@ -1,7 +1,8 @@
 #!/bin/sh
 # Managed by agent-ready-setup (ci.provider): an apply rewrites it. Every CI provider calls this
 # script; it runs the agent-ready check with its exit statuses: 0 up to date or skipped
-# (ci.enabled: false), 4 outdated, 5 a profile source is not available, 2 a configuration error.
+# (ci.enabled: false), 4 outdated, 5 a profile source is not available, 2 a configuration error,
+# 9 python3 is older than 3.13.
 # ci.mode: warn reports the same and exits with 0 when outdated or a source is not available.
 #
 # Private packs: AGENT_READY_GIT_TOKEN holds a read token (a secret of the CI, never a file) and

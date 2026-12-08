@@ -68,10 +68,10 @@ function fail(message) {
   process.exitCode = EXIT_FAILED;
 }
 
-/** Runs the engine with the first Python that exists; the engine needs Python 3.8 or newer. */
+/** Runs the engine with the first Python that exists; the engine needs Python 3.13 or newer. */
 function runEngine(engine, engineArguments, pythonIndex = 0) {
   if (pythonIndex >= PYTHON_COMMANDS.length) {
-    fail("the engine needs Python 3.8 or newer; install it and make python3 reachable from PATH");
+    fail("the engine needs Python 3.13 or newer; install it and make python3 reachable from PATH");
     return;
   }
   const [command, ...pythonArguments] = PYTHON_COMMANDS[pythonIndex];

@@ -17,14 +17,10 @@ import hashlib
 import json
 import os
 import re
+import tomllib
 
 import agent_ready_pack_tools as pack_tools
 from agent_ready_common import is_link, write_text_atomically
-
-try:
-    import tomllib
-except ImportError:  # Python before 3.11: the conflicts are found in the text instead.
-    tomllib = None
 
 PROVIDER_CLAUDE = "claude"
 PROVIDER_CODEX = "codex"
@@ -235,24 +231,12 @@ def without_block(text):
 
 def project_codex_servers(text):
     """Names of the servers the project defines itself, outside the managed block."""
-    if tomllib is not None:
-        try:
-            document = tomllib.loads(text)
-        except tomllib.TOMLDecodeError as invalid:
-            raise RegistrationError(f"{CODEX_CONFIG_RELATIVE_PATH} is not valid TOML, so its MCP servers were not changed") from invalid
-        servers = document.get(CODEX_SERVERS_KEY, {})
-        return set(servers) if isinstance(servers, dict) else set()
-    names = set()
-    for line in text.splitlines():
-        if not re.match(r"^\s*\[*\s*mcp_servers\b|^\s*mcp_servers\s*\.", line):
-            continue
-        simple = re.fullmatch(r'\s*\[\s*mcp_servers\.(?:"([A-Za-z0-9_-]+)"|([A-Za-z0-9_-]+))\s*\]\s*(?:#.*)?', line)
-        if not simple:
-            # Python before 3.11 has no TOML reader: anything but a plain table header is not guessed at.
-            raise RegistrationError(f"{CODEX_CONFIG_RELATIVE_PATH} declares MCP servers in a form this Python cannot "
-                                    "read without tomllib (3.11 or newer), so it was not changed")
-        names.add(simple.group(1) or simple.group(2))
-    return names
+    try:
+        document = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as invalid:
+        raise RegistrationError(f"{CODEX_CONFIG_RELATIVE_PATH} is not valid TOML, so its MCP servers were not changed") from invalid
+    servers = document.get(CODEX_SERVERS_KEY, {})
+    return set(servers) if isinstance(servers, dict) else set()
 
 
 def codex_block(desired):
@@ -277,7 +261,7 @@ def sync_codex(project_root, desired, previous):
     removed = sorted(name for name in previous if name not in desired)
     block = codex_block(registered) if registered else ""
     text = (rest + ("\n" if rest.strip() and block else "") + block) if (rest.strip() or block) else None
-    if text is not None and tomllib is not None:
+    if text is not None:
         try:
             tomllib.loads(text)
         except tomllib.TOMLDecodeError as invalid:

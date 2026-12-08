@@ -59,6 +59,7 @@ from agent_ready_options import (
 )
 from agent_ready_output import paint, write_line
 from agent_ready_review_findings import record_review_settings
+from agent_ready_runtime import MINIMUM_PYTHON_TEXT
 
 
 def remove_claude_view_of(project_root, destination):
@@ -279,7 +280,7 @@ def finalize(project_root, skill_dir, plan, updates):
         "profileOrder": plan["profiles"],
         "primaryStack": plan["primaryStack"],
         "providers": configuration_of(project_root).value(PROVIDERS_KEY),
-        "requires": {"bash": "3.2+", "git": "any", "python3": "3.8+"},
+        "requires": {"bash": "3.2+", "git": "any", "python3": f"{MINIMUM_PYTHON_TEXT}+"},
         "assets": lock_assets,
         "merged": plan["merged"],
     }

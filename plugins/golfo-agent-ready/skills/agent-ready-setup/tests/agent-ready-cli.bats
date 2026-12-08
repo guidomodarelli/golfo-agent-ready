@@ -566,7 +566,6 @@ PY
 }
 
 @test "remove unregisters the browser servers it added and keeps the project's own servers" {
-  python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || skip "unregistering the browser servers needs Python 3.11+"
   run_cli apply --profiles node
   [ "$status" -eq 0 ]
   printf '%s\n' '{"mcpServers": {"playwright": {"command": "${HOME}/.local/share/agent-ready-setup/browser-tools/bin/playwright"}, "own": {"command": "own-server"}}}' > .mcp.json
@@ -770,12 +769,12 @@ PY
 
 @test "doctor checks the version of the python3 that the session hooks run" {
   real_python="$(command -v python3)"
-  printf '#!/bin/sh\necho "Python 3.6.9"\n' > "$fake_bin/python3"
+  printf '#!/bin/sh\necho "Python 3.12.9"\n' > "$fake_bin/python3"
   chmod +x "$fake_bin/python3"
   run --separate-stderr env PATH="$fake_bin:$PATH" "$real_python" "$cli" doctor --offline
   [ "$status" -eq 1 ]
-  [[ "$output" == *"reports 'Python 3.6.9'"* ]]
-  [[ "$output" == *"fix: install Python 3.8 or newer and put it first on PATH as python3"* ]]
+  [[ "$output" == *"reports 'Python 3.12.9'"* ]]
+  [[ "$output" == *"fix: install Python 3.13 or newer and put it first on PATH as python3"* ]]
 }
 
 @test "remove waits for a running AGENTS.md review and keeps project lines that only mention the markers" {

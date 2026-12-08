@@ -19,7 +19,17 @@ set -euo pipefail
 # hands POSIX paths to native Windows Python, which needs that translation.
 unset MSYS_NO_PATHCONV MSYS2_ARG_CONV_EXCL
 
-# Keep hook stdout empty: progress (including child commands) belongs on stderr.
+# Without this Python nothing of Agent Ready runs on this machine, so it is the one message for the session:
+# systemMessage is for the person and additionalContext for the agent, in Claude Code and in Codex.
+# The version is MINIMUM_PYTHON of agent_ready_runtime.py.
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 13))' >/dev/null 2>&1; then
+  missing_python="Agent Ready is not running on this machine: it needs Python 3.13 or newer as python3 on PATH. Install it from https://www.python.org/downloads/ and start a new session."
+  printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
+    "$missing_python" "$missing_python"
+  exit 0
+fi
+
+# Keep the rest of hook stdout empty: progress (including child commands) belongs on stderr.
 # Codex treats output starting with '[' or '{' as JSON, not plain-text logs.
 exec 1>&2
 
@@ -340,11 +350,6 @@ fi
 cd -- "$project_root"
 
 state_script="$skill_dir/scripts/agent-ready-state.py"
-if ! command -v python3 >/dev/null 2>&1; then
-  printf 'WARNING: python3 is unavailable; local projection skipped.\n' >&2
-  exit 0
-fi
-
 # Every layer is validated before anything else: an unknown key or an invalid value
 # could hide a pinned repository, so the sync stops without writing.
 if ! configuration="$(python3 "$state_script" config --project . --format tsv)"; then

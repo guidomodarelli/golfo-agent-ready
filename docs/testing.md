@@ -2,7 +2,7 @@
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm run setup:browser-tests   # Python 3.11+, instala tomlkit en un venv local
+pnpm run setup:browser-tests   # Python 3.13+, instala tomlkit en un venv local
 pnpm run test                  # todas las suites
 ```
 
@@ -68,16 +68,9 @@ Anteponé `LC_ALL=C.UTF-8` a cada `bats` (ver más arriba). En Windows, `bats --
 Git Bash no trae `flock` ni GNU `parallel`. Usá `--workers`, que no los necesita.
 
 La CI (`.github/workflows/tests.yml`) corre todas las suites en cada pull request y en cada push a `main`. El check `Tests`
-exige que pasen todas. Los tests se repiten por sistema operativo, que es donde aparecen los errores distintos, y no por
-versión de Python:
-
-| Sistema | Python | Por qué |
-|---|---|---|
-| macOS | 3.9 | El que trae macOS, y el más viejo que puede tener un usuario |
-| Linux y Windows | 3.13 | Lo que el motor solo hace desde 3.11 (leer TOML, las herramientas de browser), que con 3.9 se saltea, y lo que un Python nuevo haya quitado |
-
-`bootstrap.bats` corre en macOS con 3.13, porque las herramientas de browser piden 3.11 o más. En Windows no corren
-`bootstrap.bats` ni `merge-instructions.bats`, por lo que tardan.
+exige que pasen todas. Los tests se repiten en Linux, macOS y Windows, que es donde aparecen los errores distintos, siempre
+con Python 3.13, el más viejo que acepta el motor. En Windows no corren `bootstrap.bats` ni `merge-instructions.bats`, por
+lo que tardan.
 
 `pnpm run test:browser` ejecuta pruebas de registro browser desde el venv local,
 sin descargar dependencias. La prueba de lanzamiento real es opt-in mediante

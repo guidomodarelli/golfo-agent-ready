@@ -21,7 +21,7 @@ sys.path.insert(0, SCRIPT_DIRECTORY)
 
 import agent_ready_runtime  # noqa: E402
 
-agent_ready_runtime.keep_bytecode_in_cache()
+agent_ready_runtime.start()
 
 import agent_ready_agent_metadata as agent_metadata  # noqa: E402
 from agent_ready_codex_agents import render_codex_agent_file  # noqa: E402
