@@ -152,10 +152,13 @@ def open_private_log(path):
 class WindowsJob:
     """A Windows job object: every process a script starts belongs to it, so stopping the job ends them.
 
-    taskkill /T misses processes whose parent already exited, such as what Git Bash starts.
+    taskkill /T misses processes whose parent already exited, such as what Git Bash starts. The process
+    must be created with CREATE_SUSPENDED: it resumes here once it is in the job, because what it started
+    before that would stay out of the job and outlive the script.
     """
 
-    PROCESS_ACCESS = 0x0001 | 0x0100  # PROCESS_TERMINATE | PROCESS_SET_QUOTA
+    CREATE_SUSPENDED = 0x0004
+    PROCESS_ACCESS = 0x0001 | 0x0100 | 0x0800  # PROCESS_TERMINATE | PROCESS_SET_QUOTA | PROCESS_SUSPEND_RESUME
 
     def __init__(self, process):
         import ctypes
@@ -167,9 +170,15 @@ class WindowsJob:
         # Without kill-on-close: what a script that finished leaves running is its business, as on POSIX.
         self.handle = self.kernel.CreateJobObjectW(None, None)
         process_handle = self.kernel.OpenProcess(self.PROCESS_ACCESS, False, process.pid)
+        resume_status = None
         if process_handle:
             self.kernel.AssignProcessToJobObject(wintypes.HANDLE(self.handle), wintypes.HANDLE(process_handle))
+            resume_status = ctypes.WinDLL("ntdll").NtResumeProcess(wintypes.HANDLE(process_handle))
             self.kernel.CloseHandle(wintypes.HANDLE(process_handle))
+        if resume_status != 0:
+            process.kill()
+            self.close()
+            raise OSError(f"the suspended process {process.pid} could not be resumed (status {resume_status})")
 
     def stop(self):
         from ctypes import wintypes
@@ -222,7 +231,8 @@ def run_script(project_root, script, event):
     started = time.monotonic()
     try:
         with open_private_log(log) as log_file:
-            options = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+            options = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | WindowsJob.CREATE_SUSPENDED} if os.name == "nt"
+                       else {"start_new_session": True})
             process = subprocess.Popen(command, cwd=project_root, env=environment, stdin=subprocess.DEVNULL,
                                        stdout=log_file, stderr=subprocess.STDOUT, **options)
             job = WindowsJob(process) if os.name == "nt" else None

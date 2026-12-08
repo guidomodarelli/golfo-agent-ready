@@ -151,6 +151,10 @@ for template_rules_directory in "${TEMPLATE_RULES_DIRECTORIES[@]}"; do
   fi
 done
 
+# Every loop below that prints reads a list collected before it starts (<<< "$(command)"), never a process
+# substitution: in the Bash 3.2 of macOS, a child that exits while printf waits for room in a pipe interrupts
+# the write, and that line is lost. An empty list reads as one empty line, which the loops skip.
+
 # Common and stack rules are both template rules and are projected into the
 # same .agents/rules/ tree, so one relative path must have a single source.
 list_template_rules() {
@@ -161,6 +165,7 @@ list_template_rules() {
 
   for template_rules_directory in "${TEMPLATE_RULES_DIRECTORIES[@]}"; do
     while IFS= read -r rule_file; do
+      [[ -n "$rule_file" ]] || continue
       relative_path="${rule_file#"$template_rules_directory"/}"
       case "$relative_path" in
         ""|/*|../*|*/../*|*/..)
@@ -171,7 +176,7 @@ list_template_rules() {
       # The rules of a workspace are listed by its own AGENTS.md, never by the root one.
       [[ "$relative_path" == "$WORKSPACE_RULES_DIRECTORY"/* ]] && continue
       printf '%s\t%s\n' "$relative_path" "$rule_file"
-    done < <(find "$template_rules_directory" -type f -print)
+    done <<< "$(find "$template_rules_directory" -type f -print)"
   done | LC_ALL=C sort -t $'\t' -k1,1 | while IFS=$'\t' read -r relative_path rule_file; do
     if [[ "$relative_path" == "$previous_path" ]]; then
       echo "ERROR: rule is defined in both common and stack rules: $relative_path" >&2
@@ -218,6 +223,7 @@ list_project_rule_paths() {
   [[ -n "$PROJECT_RULES_DIRECTORY" && -d "$PROJECT_RULES_DIRECTORY" && ! -L "$PROJECT_RULES_DIRECTORY" ]] || return 0
 
   while IFS= read -r rule_file; do
+    [[ -n "$rule_file" ]] || continue
     relative_path="${rule_file#"$PROJECT_RULES_DIRECTORY"/}"
     case "$relative_path" in
       ""|/*|../*|*/../*|*/..)
@@ -229,7 +235,7 @@ list_project_rule_paths() {
     [[ "$relative_path" == "$WORKSPACE_RULES_DIRECTORY"/* ]] && continue
     [[ "$relative_path" == "$PERSONAL_RULES_DIRECTORY"/* ]] && continue
     printf '%s\n' "$relative_path"
-  done < <(find "$PROJECT_RULES_DIRECTORY" -type f -name '*.md' -print | LC_ALL=C sort)
+  done <<< "$(find "$PROJECT_RULES_DIRECTORY" -type f -name '*.md' -print | LC_ALL=C sort)"
 }
 
 list_all_rule_paths() {
@@ -242,8 +248,9 @@ render_rule_references() {
   local project_rule_paths
 
   while IFS= read -r relative_path; do
+    [[ -n "$relative_path" ]] || continue
     printf '%s\n' "- Read and follow \`.agents/rules/$relative_path\`."
-  done < <(list_rule_paths)
+  done <<< "$(list_rule_paths)"
 
   project_rule_paths="$(list_project_rule_paths)"
   [[ -n "$project_rule_paths" ]] || return 0
@@ -257,8 +264,9 @@ if [[ "$LIST_RULES" -eq 1 ]]; then
   template_rules="$(list_template_rules)"
   [[ -z "$template_rules" ]] || printf '%s\n' "$template_rules"
   while IFS= read -r relative_path; do
+    [[ -n "$relative_path" ]] || continue
     printf '%s\t%s\n' "$relative_path" "$PROJECT_RULES_DIRECTORY/$relative_path"
-  done < <(list_project_rule_paths)
+  done <<< "$(list_project_rule_paths)"
   exit 0
 fi
 

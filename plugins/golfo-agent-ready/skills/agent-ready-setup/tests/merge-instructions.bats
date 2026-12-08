@@ -565,6 +565,27 @@ EOF
 }
 
 # bats test_tags=area:managed-block
+@test "no rule is lost when find exits while the list waits for room in the pipe" {
+  # Only the Bash 3.2 of macOS interrupts that write. find closes its output and exits later, and sort
+  # starts reading after that, with more rules than a pipe holds.
+  local rules_directory="$test_root/many-rules" long_name slow_bin="$test_root/slow-bin" rule_number
+  long_name="$(printf '%0200d' 0)"
+  mkdir -p "$rules_directory" "$slow_bin"
+  for rule_number in $(seq 1 300); do
+    : > "$rules_directory/$long_name-$rule_number.md"
+  done
+  printf '#!/bin/bash\n%q "$@"\nexec 1>&-\nsleep 1\n' "$(type -P find)" > "$slow_bin/find"
+  printf '#!/bin/bash\nsleep 3\nexec %q "$@"\n' "$(type -P sort)" > "$slow_bin/sort"
+  chmod +x "$slow_bin/find" "$slow_bin/sort"
+
+  PATH="$slow_bin:$PATH" run bash "$skill_dir/scripts/render-instruction-template.sh" --list-rules \
+    --rules-dir "$rules_directory"
+
+  [ "$status" -eq 0 ]
+  [ "${#lines[@]}" -eq 300 ]
+}
+
+# bats test_tags=area:managed-block
 @test "project rules are listed in the managed block and reviewed with template rules" {
   skip_without_symlinks
   mkdir -p .agents/rules/area
