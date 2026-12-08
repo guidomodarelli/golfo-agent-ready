@@ -27,6 +27,22 @@ y la instalación están en [README.md](README.md).
 8. **Lo determinista va en un script con tests,** no en prosa que el agente reinterpreta en cada corrida.
 9. **No crear subagentes** salvo pedido explícito del usuario.
 
+## Tests
+
+- **Cada test atrapa un bug concreto.** Antes de escribirlo, nombrar ese bug; si no se puede, no escribirlo. No agregar
+  snapshots, tests de «corre sin romperse», de textos, de «se llamó a X», con casi todo simulado, de código trivial ni
+  otro test del mismo camino: sumar el caso al que ya existe.
+- **Uno de bajo valor se borra, no se reescribe.** Lo decide el agente cuando lo encuentra al tocar esa suite. El PR dice
+  qué tests borró y por qué.
+- **Rápidos y paralelos:** cada test con su carpeta temporal y sus datos, sin estado compartido, sin red y sin depender de
+  los programas ni de la configuración de la máquina. Nada de esperas fijas: esperar la condición.
+- **Correr solo los que el cambio puede romper** (*regression test selection*), en local y en la CI de cada PR. Un cambio
+  de documentación no corre ninguno, salvo los que leen ese documento. Ante la duda se corre todo: un archivo desconocido,
+  código compartido, dependencias o la configuración de la CI. Cada push a `main` corre la suite completa.
+- **En la CI,** los tests se repiten por sistema operativo y no por versión de Python, y `scripts/run-bats.sh` los reparte
+  entre jobs y CPU. Ningún job debería pasar de 25 minutos. Antes de sumar jobs, mirar el límite de jobs simultáneos del
+  plan de GitHub: con la cola llena, conviene bajar el trabajo total. Medir antes y después de cada optimización.
+
 ## Trabajar en el repositorio
 
 - **Herramientas:** Node 24 (`.nvmrc`) y pnpm 12; `pnpm install` trae bats.
