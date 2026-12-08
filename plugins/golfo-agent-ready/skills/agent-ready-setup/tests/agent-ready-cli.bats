@@ -2025,9 +2025,30 @@ import agent_ready_remote_visibility as visibility
 visibility.write_anonymous_configuration(sys.argv[3], sys.argv[2], "https://git.acme.io/office.git")
 PY
   [ "$status" -eq 0 ]
+  [ -z "$output" ]
   [ "$(git config --file "$test_root/visitor/.gitconfig" http.proxy)" = "http://office.example:3128" ]
   [[ "$(git config --file "$test_root/visitor/.gitconfig" http.sslCAInfo)" == *office.pem ]]
   ! grep -qi 'authorization' "$test_root/visitor/.gitconfig"
+
+  # A certificate relative to the project is found from the folder of the check, and a client certificate of the
+  # user never goes with it.
+  git config --global http.https://git.acme.io/.sslCAInfo office.pem
+  rm "$test_root/visitor/.gitconfig"
+  run env GIT_SSL_CAINFO=other.pem GIT_SSL_CERT=ana.pem GIT_SSL_KEY=ana.key \
+    python3 - "$skill_dir/scripts" "$project_dir" "$test_root/visitor" <<'PY'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+import agent_ready_remote_visibility as visibility
+root, home = sys.argv[2:]
+visibility.write_anonymous_configuration(home, root, "https://git.acme.io/office.git")
+configured = visibility.run_git(home, "config", "--file", os.path.join(home, ".gitconfig"), "http.sslCAInfo").stdout.strip()
+environment = visibility.anonymous_environment(home, root)
+print(configured == os.path.join(os.path.abspath(root), "office.pem"),
+      environment["GIT_SSL_CAINFO"] == os.path.join(os.path.abspath(root), "other.pem"),
+      "GIT_SSL_CERT" in environment, "GIT_SSL_KEY" in environment)
+PY
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s' "$output" | tr -d '\r')" = "True True False False" ]
 }
 
 @test "doctor checks the remote of the team sync and lists the conflicts that wait for a person" {
