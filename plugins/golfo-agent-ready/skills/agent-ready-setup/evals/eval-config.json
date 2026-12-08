@@ -4142,6 +4142,86 @@
           "critical": false
         }
       ]
+    },
+    {
+      "id": "installed-service-versus-tool",
+      "description": "Distingue vender la herramienta de vender el servicio instalado y da los pasos de venta con sus condiciones.",
+      "input": "Quiero vender esto a un contador que no programa. ¿Cuál es la diferencia entre venderle la herramienta y venderle el servicio instalado, y cómo lo vendo paso a paso, desde el primer contacto hasta el cobro? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "(dos|2) semanas",
+          "description": "La oferta tiene un plazo de dos semanas",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "20 minutos",
+          "description": "Arranca con una llamada gratis de 20 minutos",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "mitad",
+          "description": "Cobra la mitad al empezar y la mitad cuando lo está usando",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "sin (los )?(datos|nombres)|anonimiz|datos (de sus clientes )?(reemplazad|tachad|borrad)",
+          "description": "Pide ejemplos sin datos de clientes",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "suscripci[oó]n",
+          "description": "La suscripción a la IA va aparte, a nombre del cliente",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "(revis|firm)",
+          "description": "El profesional revisa y firma",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "installed-service-delivery-setup",
+      "description": "Deja instalado el servicio de un cliente con las capabilities, el permiso para compartir lo aprendido y el preset delivered.",
+      "input": "Mañana le instalo el servicio a un estudio jurídico que me contrató. No me dieron permiso para usar lo que aprenda su agente en otros clientes. ¿Qué dejo configurado, en qué repositorio y cómo evito que le cambie solo después de la entrega? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "preset delivered|delivered",
+          "description": "Entrega con el preset delivered",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "learning\\.share|\"share\": *false",
+          "description": "Apaga learning.share sin permiso",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "privado",
+          "description": "Usa un repositorio privado",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "documents",
+          "description": "Suma la capability documents",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "doctor",
+          "description": "Verifica con agent-ready doctor",
+          "critical": false
+        }
+      ]
     }
   ]
 }
