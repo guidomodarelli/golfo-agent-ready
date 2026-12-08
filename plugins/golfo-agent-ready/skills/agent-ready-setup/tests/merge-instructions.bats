@@ -566,16 +566,61 @@ EOF
 
 # bats test_tags=area:managed-block
 @test "no rule is lost when find exits while the list waits for room in the pipe" {
-  # Only the Bash 3.2 of macOS interrupts that write. find closes its output and exits later, and sort
-  # starts reading after that, with more rules than a pipe holds.
-  local rules_directory="$test_root/many-rules" long_name slow_bin="$test_root/slow-bin" rule_number
+  [ "$(bash -c 'echo "${BASH_VERSINFO[0]}"')" -lt 4 ] || skip "only Bash 3 (macOS) interrupts that write"
+  # find stays alive until sort sees that the pipe between them stopped filling, and sort reads only once
+  # find is gone. The limit of find is for the right order, where nothing is written before it exits.
+  export HANDSHAKE="$test_root/handshake" REAL_FIND REAL_SORT
+  REAL_FIND="$(type -P find)"
+  REAL_SORT="$(type -P sort)"
+  local rules_directory="$test_root/many-rules" slow_bin="$test_root/slow-bin" long_name rule_number
   long_name="$(printf '%0200d' 0)"
-  mkdir -p "$rules_directory" "$slow_bin"
+  mkdir -p "$rules_directory" "$slow_bin" "$HANDSHAKE"
   for rule_number in $(seq 1 300); do
     : > "$rules_directory/$long_name-$rule_number.md"
   done
-  printf '#!/bin/bash\n%q "$@"\nexec 1>&-\nsleep 1\n' "$(type -P find)" > "$slow_bin/find"
-  printf '#!/bin/bash\nsleep 3\nexec %q "$@"\n' "$(type -P sort)" > "$slow_bin/sort"
+  cat > "$slow_bin/find" <<'FIND'
+#!/bin/bash
+[[ " $* " == *" -type f "* ]] || exec "$REAL_FIND" "$@"
+"$REAL_FIND" "$@"
+exec 1>&-
+echo "$$" > "$HANDSHAKE/find-pid.new" && mv "$HANDSHAKE/find-pid.new" "$HANDSHAKE/find-pid"
+for ((attempt = 0; attempt < 100; attempt++)); do
+  [[ ! -e "$HANDSHAKE/pipe-full" ]] || exit 0
+  sleep 0.02
+done
+FIND
+  cat > "$slow_bin/sort" <<'SORT'
+#!/usr/bin/env python3
+import array, fcntl, os, sys, termios, time
+
+handshake = os.environ["HANDSHAKE"]
+pid_file, full_file = (os.path.join(handshake, name) for name in ("find-pid", "pipe-full"))
+
+
+def find_is_gone():
+    try:
+        os.kill(int(open(pid_file).read()), 0)
+    except FileNotFoundError:
+        return False
+    except ProcessLookupError:
+        return True
+    return False
+
+
+waiting, unchanged = 0, 0
+while not find_is_gone():
+    size = array.array("i", [0])
+    fcntl.ioctl(0, termios.FIONREAD, size)
+    unchanged = unchanged + 1 if size[0] and size[0] == waiting else 0
+    waiting = size[0]
+    if unchanged >= 10 and os.path.exists(pid_file):
+        open(full_file, "w").close()
+    time.sleep(0.01)
+for used in (pid_file, full_file):
+    if os.path.exists(used):
+        os.unlink(used)
+os.execv(os.environ["REAL_SORT"], ["sort"] + sys.argv[1:])
+SORT
   chmod +x "$slow_bin/find" "$slow_bin/sort"
 
   PATH="$slow_bin:$PATH" run bash "$skill_dir/scripts/render-instruction-template.sh" --list-rules \
