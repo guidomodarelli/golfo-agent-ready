@@ -1852,6 +1852,134 @@ PY
   [[ "$output" == *"Sync: a pull request is missing"*"could not be opened: no permission"* ]]
 }
 
+# A web server of Git repositories: /public/ answers anybody, /private/ asks for an account. It sets $web_url.
+serve_repositories() {
+  git -C "$remote" update-server-info
+  mkdir -p "$test_root/web/public"
+  cp -R "$remote" "$test_root/web/public/office.git"
+  cat > "$test_root/web.py" <<'PY'
+import functools, http.server, os, sys
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith("/private/"):
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="office"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        super().do_GET()
+server = http.server.HTTPServer(("127.0.0.1", 0), functools.partial(Handler, directory=sys.argv[1]))
+with open(sys.argv[2] + ".new", "w") as handle:
+    handle.write(str(server.server_port))
+os.replace(sys.argv[2] + ".new", sys.argv[2])
+# It ends by itself when a test fails before stopping it.
+server.timeout = 60
+server.handle_timeout = lambda: os._exit(0)
+while True:
+    server.handle_request()
+PY
+  python3 "$test_root/web.py" "$test_root/web" "$test_root/web.port" > /dev/null 2>&1 3>&- &
+  web_server=$!
+  local attempt
+  for attempt in $(seq 1 100); do
+    [ -f "$test_root/web.port" ] && break
+    sleep 0.1
+  done
+  web_url="http://127.0.0.1:$(cat "$test_root/web.port")"
+}
+
+stop_repositories() {
+  kill "$web_server"
+  wait "$web_server" 2> /dev/null || true
+}
+
+@test "sync pushes nothing to a repository that anybody can read, and the commit goes out once it is private" {
+  setup_office_remote
+  serve_repositories
+  before="$(git -C "$remote" rev-parse main)"
+  git remote set-url --push origin "$web_url/public/office.git"
+  learn_rule dates 'Dates go first.'
+  run_cli sync --json
+  [ "$status" -eq 1 ]
+  [ "$(json_value "$output" 'data["result"]')" = "public-remote" ]
+  [ "$(json_value "$output" 'data["toPush"]')" = "1" ]
+  run_cli status
+  [[ "$output" == *"Sync: public-remote, 1 commit waiting to go out"*"make the repository private"* ]]
+  run_cli doctor --json
+  [ "$(json_value "$output" '[item["status"] for item in data["checks"] if item["name"] == "team sync visibility"][0]')" = "missing" ]
+  stop_repositories
+
+  # The server does not answer: nobody knows who can read it, so nothing goes out either.
+  run_cli sync --json
+  [ "$status" -eq 0 ]
+  [ "$(json_value "$output" 'data["result"]')" = "unknown-visibility" ]
+  [ "$(git -C "$remote" rev-parse main)" = "$before" ]
+
+  git config --unset remote.origin.pushurl
+  run_cli sync
+  [ "$status" -eq 0 ]
+  [ "$(git -C "$remote" rev-parse main)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "sync.visibility any pushes without asking who can read the remote" {
+  setup_office_remote
+  serve_repositories
+  # Two push URLs, the public one second: only the check stops the push to the first.
+  git remote set-url --push origin "$remote"
+  git remote set-url --add --push origin "$web_url/public/office.git"
+  learn_rule dates 'Dates go first.'
+  before="$(git -C "$remote" rev-parse main)"
+  run_cli sync --json
+  [ "$(json_value "$output" 'data["result"]')" = "public-remote" ]
+  [ "$(git -C "$remote" rev-parse main)" = "$before" ]
+  python3 - <<'PY'
+import json
+path = ".agents/agent-ready.json"
+manifest = json.load(open(path, encoding="utf-8"))
+manifest["sync"] = {"visibility": "any"}
+json.dump(manifest, open(path, "w", encoding="utf-8"))
+PY
+  run_cli sync --json
+  stop_repositories
+  [ "$(json_value "$output" 'data["result"]')" != "public-remote" ]
+  [ "$(git -C "$remote" rev-parse main)" = "$(git rev-parse HEAD)" ]
+}
+
+@test "the visibility of a remote is the one of a visitor: the credentials of this machine do not count" {
+  setup_office_remote
+  serve_repositories
+  # A credential helper and a URL rewrite that would turn the anonymous check into one of this machine.
+  export GIT_CONFIG_GLOBAL="$test_root/global.gitconfig"
+  git config --global credential.helper "!echo used >> '$test_root/helper.log'; echo username=ana; echo password=x; :"
+  git config --global "url.$web_url/public/.insteadOf" "$web_url/private/"
+  run python3 - "$skill_dir/scripts" "$project_dir" "$web_url" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import agent_ready_remote_visibility as visibility
+root, web = sys.argv[2:]
+print(visibility.url_visibility(root, web.replace("://", "://ana:secret@") + "/private/office.git")[0])
+print(visibility.url_visibility(root, web + "/public/office.git")[0])
+for url in ("git@github.com:acme/office.git", "ssh://git@github.com:22/acme/office",
+            "git@gitlab.com:acme/team/office.git", "ssh://git@ssh.github.com:443/acme/office.git",
+            "https://ana:secret@git.acme.io:8443/office.git", "C:/office.git", "/srv/office.git",
+            "file:///srv/office.git"):
+    print(visibility.anonymous_url(url))
+PY
+  stop_repositories
+  [ "$status" -eq 0 ]
+  [ ! -e "$test_root/helper.log" ]
+  [ "$(printf '%s' "$output" | tr -d '\r')" = "private
+public
+https://github.com/acme/office.git
+https://github.com/acme/office
+https://gitlab.com/acme/team/office.git
+https://github.com/acme/office.git
+https://git.acme.io:8443/office.git
+None
+None
+None" ]
+}
+
 @test "doctor checks the remote of the team sync and lists the conflicts that wait for a person" {
   make_rule_conflict
   run_cli doctor --json

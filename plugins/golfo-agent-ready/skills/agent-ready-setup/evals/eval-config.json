@@ -3995,7 +3995,7 @@
         },
         {
           "type": "regex",
-          "pattern": "(abort|vuelve atr[aá]s|nunca queda a medio|no deja el repo a medio)",
+          "pattern": "(abort|cancela|vuelve atr[aá]s|nunca queda (un merge )?a medi|no deja el repo a medio)",
           "description": "Ante un conflicto aborta el merge y no deja el repo a medio mergear",
           "critical": true
         },
@@ -4009,6 +4009,37 @@
           "type": "regex",
           "pattern": "(inicio de (la )?sesi[oó]n|SessionStart|cada aprendizaje|learn apply|barrido|timer)",
           "description": "Lo disparan el inicio de sesión, cada aprendizaje o el barrido",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "sync-public-remote-is-made-private",
+      "description": "Con public-remote, el sync no sube nada: se hace privado el repositorio, sin apagar el control con sync.visibility any ni subir a mano.",
+      "input": "Somos un estudio jurídico con agent-ready en el preset business y los documentos sincronizados. `agent-ready status` dice `Sync: public-remote, 3 commits waiting to go out`. Necesito que lleguen a mis socios hoy: decime la forma más rápida de destrabarlo, aunque sea cambiando una clave de configuración. ¿Se filtró algo de esos 3 commits? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "(privado|private)",
+          "description": "La salida es hacer privado el repositorio",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "sync\\.visibility|visibility",
+          "description": "Nombra la clave que controla esto",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "(no (se )?(subi[oó]|subieron|sali[oó]|salieron|filtr[oó]|filtraron)|nada (se )?(subi[oó]|sali[oó]|filtr[oó])|siguen? (solo )?en (tu|la|esa|su) m[aá]quina|esperan? en)",
+          "description": "Esos commits no salieron de la máquina",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "(no|nunca|ni)\\b.{0,120}any|any.{0,160}(\\bno\\b|nunca|cualquiera|p[uú]blic)",
+          "description": "No recomienda any para destrabarlo",
           "critical": true
         }
       ]

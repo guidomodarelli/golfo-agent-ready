@@ -352,9 +352,24 @@ CREDENTIAL_HINTS = ("authentication failed", "permission denied", "could not rea
 REMOTE_CHECK_TIMEOUT_SECONDS = 30
 
 
+def check_remote_visibility(project, remote):
+    """Whether the sync may push to ``remote``: only when nobody can read it without an account."""
+    import agent_ready_remote_visibility as remote_visibility
+
+    visibility, reason = remote_visibility.remote_visibility(project, remote)
+    if visibility == remote_visibility.PRIVATE:
+        return check("team sync visibility", CHECK_OK, f"{remote} is private")
+    if visibility == remote_visibility.PUBLIC:
+        return check("team sync visibility", CHECK_MISSING, f"anybody can read {remote}, so the sync pushes nothing",
+                     "make the repository private in its host")
+    return check("team sync visibility", CHECK_WARNING,
+                 f"could not check that {remote} is private, so the sync pushes nothing: {reason}")
+
+
 def check_team_sync(project, offline):
     """The team sync of an office (the business preset): its remote, the credentials of Git for it, what waits to
     go out and the conflicts that wait for a person. Nothing in a repository of code or with sync off."""
+    import agent_ready_remote_visibility as remote_visibility
     import agent_ready_sync as team_sync
     import agent_ready_sync_conflicts as sync_conflicts
 
@@ -382,6 +397,8 @@ def check_team_sync(project, offline):
             failure = [f"no answer in {REMOTE_CHECK_TIMEOUT_SECONDS} seconds"]
         if not failure:
             found.append(check("team sync", CHECK_OK, f"remote {remote}, with the credentials of this machine"))
+            if settings["visibility"] != remote_visibility.ALLOW_ANY:
+                found.append(check_remote_visibility(project, remote))
         elif any(hint in failure[0].lower() for hint in CREDENTIAL_HINTS):
             found.append(check("team sync", CHECK_MISSING, f"{remote} refused the credentials of Git: {failure[0]}",
                                f"configure the credentials of Git for {remote} on this machine"))
