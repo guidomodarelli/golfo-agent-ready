@@ -81,3 +81,72 @@ teardown() {
   [[ "$output" == "run-bats: bats is not installed in $test_root/repository/node_modules;"* ]]
   [[ "$output" == *"run pnpm install"* ]]
 }
+
+# Two suites of seven tests; each test leaves its name in ran.log.
+write_numbered_suites() {
+  local suite number
+  for suite in first second; do
+    for number in 1 2 3 4 5 6 7; do
+      printf '@test "%s (%s) costs 1.00 [a|b]? ñ" {\n  echo "%s %s" >> "$BATS_TEST_DIRNAME/ran.log"\n}\n' \
+        "$suite" "$number" "$suite" "$number"
+    done > "$test_root/$suite.bats"
+  done
+}
+
+@test "the workers of every shard run each test exactly once" {
+  write_numbered_suites
+  for shard in 1/3 2/3 3/3; do
+    run_launcher "$launcher" --workers 2 --shard "$shard" "$test_root/first.bats" "$test_root/second.bats"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *" of 14 tests (shard $shard) with 2 workers."* ]]
+    [[ "$output" == *" tests ran, 0 failed."* ]]
+  done
+  [ "$(wc -l < "$test_root/ran.log")" -eq 14 ]
+  [ "$(sort -u "$test_root/ran.log" | wc -l)" -eq 14 ]
+}
+
+@test "a failure in one worker fails the run and is printed again at the end" {
+  write_numbered_suites
+  printf '@test "breaks" {\n  echo "the reason"\n  false\n}\n' > "$test_root/broken.bats"
+  run_launcher "$launcher" --workers 3 "$test_root/first.bats" "$test_root/broken.bats"
+  [ "$status" -eq 1 ]
+  [[ "${output##*the tests that failed:}" == *"not ok"*"breaks"*"the reason"* ]]
+  [[ "${output##*the tests that failed:}" != *"costs"* ]]
+  [[ "$output" == *"8 tests ran, 1 failed."* ]]
+}
+
+@test "a run where a test is lost fails although no test failed" {
+  write_numbered_suites
+  # A bats that ends well after its first test.
+  mkdir -p "$test_root/repository/scripts" "$test_root/repository/node_modules/bats/bin"
+  cp "$launcher" "$test_root/repository/scripts/run-bats.sh"
+  printf 'printf "1..1\\nok 1 the first one\\n"\n' > "$test_root/repository/node_modules/bats/bin/bats"
+
+  run_launcher "$test_root/repository/scripts/run-bats.sh" --workers 2 "$test_root/first.bats"
+
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"2 tests ran, 0 failed."* ]]
+  [[ "$output" == *"run-bats: 7 tests had to run and 2 did."* ]]
+}
+
+@test "tests that a filter by name could lose or repeat stop the run before it starts" {
+  write_numbered_suites
+  cp "$test_root/first.bats" "$test_root/copy.bats"
+  run_launcher "$launcher" --workers 2 "$test_root/first.bats" "$test_root/copy.bats"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"these test names are repeated"* ]]
+
+  printf "@test 'single quotes' {\n  true\n}\n" > "$test_root/quotes.bats"
+  run_launcher "$launcher" --workers 2 "$test_root/first.bats" "$test_root/quotes.bats"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"8 tests are declared and only 7"* ]]
+  [ ! -e "$test_root/ran.log" ]
+}
+
+@test "a shard or a number of workers that is not valid says what it takes" {
+  for arguments in "--shard 4/3" "--shard 0/3" "--shard 2" "--workers none" "--workers 2 --filter x" "--workers"; do
+    run_launcher "$launcher" $arguments "$test_root/sample.bats"
+    [ "$status" -eq 1 ]
+    [[ "$output" == "run-bats: --"* ]]
+  done
+}
