@@ -125,6 +125,11 @@ y última revisión de cada `ref`) para decir si todo está al día, sin escribi
 `updates.refresh: false` y el modo review no tocan la red: comparan con lo que ya hay. Si el refresco falla, lo avisan
 y comparan con la caché. Si aun así falta una fuente necesaria, informan `Evaluation incomplete`.
 
+**Motor compilado.** El motor guarda sus módulos de Python compilados en `~/.cache/agent-ready-setup/bytecode/` (o
+`$XDG_CACHE_HOME`), una carpeta por instalación del plugin, para no compilarlos en cada arranque. Nunca van al lado del
+plugin ni al repositorio. La carpeta de una versión que ya no está se borra sola, y borrar `bytecode/` a mano no pierde
+nada: el arranque siguiente la vuelve a crear.
+
 **Chequeo de CI.** `scripts/agent-ready-state.py check` compara las fuentes, el lock y los assets commiteados, y
 sale con códigos documentados según `ci.enabled` y `ci.mode`. Sirve en cualquier proveedor de CI y esta skill no crea workflows.
 Comando, códigos de salida, autenticación y ejemplos: [ci-check.md](ci-check.md).

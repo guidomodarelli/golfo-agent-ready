@@ -8,7 +8,7 @@ One run, in the ``business`` collaboration preset (agent_ready_identity.py):
 3. merges it with the merge drivers of the learning (agent_ready_merge_drivers.py), which integrate by
    rule, by entry and by line of the log. A merge that still conflicts is aborted: the repository is
    never left half merged, and the next run tries again;
-4. pushes, and when the remote rejects it because someone pushed first, fetches and merges again, up to
+4. checks that nobody can read the remote without an account (agent_ready_remote_visibility.py), pushes, and when the remote rejects it because someone pushed first, fetches and merges again, up to
    ``sync.pushRetries`` times. It never forces a push.
 
 Without network the commits stay local and go out with the first run that reaches the remote. In the
@@ -27,6 +27,7 @@ import agent_ready_learning as learning
 import agent_ready_learning_apply as learning_apply
 import agent_ready_learning_promotion as promotion
 import agent_ready_merge_drivers as merge_drivers
+import agent_ready_remote_visibility as remote_visibility
 import agent_ready_sync_conflicts as sync_conflicts
 import agent_ready_sync_documents as documents
 from agent_ready_common import acquire_directory_lock, bash_executable, write_text_atomically
@@ -66,8 +67,10 @@ RESULT_OFFLINE = "offline"
 RESULT_CONFLICT = "conflict"
 RESULT_BLOCKED = "blocked"
 RESULT_PUSH_FAILED = "push-failed"
+RESULT_PUBLIC_REMOTE = "public-remote"
+RESULT_UNKNOWN_VISIBILITY = "unknown-visibility"
 # What needs a person: the others just wait for the next run.
-FAILED_RESULTS = (RESULT_CONFLICT, RESULT_BLOCKED, RESULT_PUSH_FAILED)
+FAILED_RESULTS = (RESULT_CONFLICT, RESULT_BLOCKED, RESULT_PUSH_FAILED, RESULT_PUBLIC_REMOTE)
 REJECTED_PUSH_HINTS = ("[rejected]", "non-fast-forward", "fetch first", "rejected")
 
 
@@ -100,7 +103,8 @@ def settings_of(configuration, project_root):
             "retries": configuration.value(PUSH_RETRIES_KEY),
             "promote_after": configuration.value(promotion.PROMOTE_AFTER_USERS_KEY), "preset": preset,
             "scope": documents.effective_scope(configuration.value(documents.SCOPE_KEY), lock),
-            "mode": configuration.value(MODE_KEY)}
+            "mode": configuration.value(MODE_KEY),
+            "visibility": configuration.value(remote_visibility.VISIBILITY_KEY)}
 
 
 def now_text():
@@ -378,6 +382,19 @@ def to_push(project_root, remote, branch, remote_has_branch):
     return int(result.stdout.strip() or 0) if result.returncode == 0 else 0
 
 
+def require_private_remote(project_root, remote, required):
+    """Stop the run before anything goes out to a remote that anybody can read, or that could not be checked."""
+    if required == remote_visibility.ALLOW_ANY:
+        return
+    visibility, reason = remote_visibility.remote_visibility(project_root, remote)
+    if visibility == remote_visibility.PUBLIC:
+        raise SyncError(RESULT_PUBLIC_REMOTE, f"anybody can read {remote}, so nothing was pushed; make the repository "
+                                              "private and sync again")
+    if visibility == remote_visibility.UNKNOWN:
+        raise SyncError(RESULT_UNKNOWN_VISIBILITY, f"could not check that {remote} is private, so nothing was pushed; "
+                                                   f"the next sync checks again: {reason}")
+
+
 def push(project_root, remote, branch):
     """True when the push went out, False when the remote rejected it because it moved; errors raise."""
     result = git(project_root, "push", "--quiet", remote, f"HEAD:refs/heads/{branch}")
@@ -475,6 +492,7 @@ def synchronize(project_root, settings):
                 committed = True
             if to_push(project_root, remote, branch, remote_has_branch) == 0:
                 return {"result": RESULT_SYNCED, "committed": committed, "toPush": 0}
+            require_private_remote(project_root, remote, settings["visibility"])
             if settings.get("mode") == MODE_PR:
                 # The branch only takes pull requests: what this machine has goes to the one of its person.
                 url, message = push_to_person_branch(project_root, remote, branch,

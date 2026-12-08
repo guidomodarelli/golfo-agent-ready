@@ -239,6 +239,10 @@ assert subprocess.run(["sh", executable], capture_output=True, text=True).stdout
 PY
 }
 
+require_pip() {
+  python3 -m pip --version > /dev/null 2>&1 || skip "the python3 of this machine has no pip"
+}
+
 # A wheel with a console script acme-tool, and a source distribution whose build would leave a mark.
 build_python_distributions() {
   mkdir -p "$test_root/wheels"
@@ -271,6 +275,7 @@ PY
 }
 
 @test "a pip package installs from a wheel checked by pip, and its launcher runs from the cache" {
+  require_pip
   build_python_distributions
   wheel_sha="$(sha256_of "$test_root/wheels/acme_tool-1.0.0-py3-none-any.whl")"
   publish_pack "[{\"name\": \"acme-tool\", \"version\": \"1.0.0\", \"package\": {\"manager\": \"pip\", \"name\": \"acme-tool\", \"sha256\": \"$wheel_sha\"}}]"
@@ -285,6 +290,7 @@ PY
 }
 
 @test "a pip package with only a source distribution is never built" {
+  require_pip
   build_python_distributions
   publish_pack "[{\"name\": \"acme-builder\", \"version\": \"1.0.0\", \"package\": {\"manager\": \"pip\", \"name\": \"acme-builder\", \"sha256\": \"$(printf '2%.0s' $(seq 1 64))\"}}]"
   run_cli trust add acme

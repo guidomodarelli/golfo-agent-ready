@@ -14,7 +14,20 @@ Las suites de `agent-ready-setup` proyectan el pack oficial de contenido
 skill. `tests/prepare-content-pack.sh` lo clona una sola vez en `node_modules/.cache/agent-ready-content-pack/`: la primera
 corrida necesita red y las siguientes no.
 
-Cada test tiene un timeout de 30 segundos, o 120 en `test:bootstrap`. Las suites corren con `LC_ALL=C.UTF-8`, porque sin
+## Qué prueban
+
+Los tests de `agent-ready-setup` no usan IA. Cada uno crea un repositorio vacío en una carpeta temporal, corre el motor real
+(`bootstrap.sh`, los hooks, el CLI `agent-ready`) y revisa los archivos, los mensajes y el código de salida. `claude`, `codex`
+y `agy` son programas falsos con respuestas fijas, así que un test no gasta tokens y da siempre lo mismo. Las evals
+(`evals/`) sí llaman a un modelo: miden si un agente sigue la skill, se corren a mano y no son parte de la CI.
+
+## Cómo corren
+
+`pnpm run test:agent-ready` corre todas las suites de la skill con `scripts/run-bats.sh --workers auto`: abre un bats por CPU y
+reparte los tests entre ellos. Con `--shard 2/3` corre solo una parte, que es como la CI los divide entre sus jobs. Una suite
+nueva en `tests/` entra sola, y la corrida falla si no corrieron exactamente los tests repartidos.
+
+Cada test tiene un timeout de 30 segundos en `test:shell` y 120 en `test:agent-ready`. Las suites corren con `LC_ALL=C.UTF-8`, porque sin
 UTF-8 bats no ejecuta los tests cuyo nombre lleva tildes.
 
 ## Qué suite correr según el cambio
@@ -29,7 +42,7 @@ completos, y en Git Bash cada proceso cuesta unos 40 ms. Corridas en serie con `
 | `agent-ready-state.bats` | 52 | ~14 min |
 | `merge-instructions.bats` | 35 | ~3 min |
 
-Correrlas en paralelo no ayuda: con 8 procesos de bats, `merge-instructions.bats` baja solo ×1,5, porque cada test
+En paralelo mejora poco: con 8 procesos de bats, `merge-instructions.bats` baja solo ×1,5, porque cada test
 se vuelve más lento. Durante una tarea, corré solo lo que cubre el cambio y dejá la suite completa a la CI:
 
 | Cambio | Comando local |
@@ -52,11 +65,19 @@ se vuelve más lento. Durante una tarea, corré solo lo que cubre el cambio y de
 | Frontmatter de la skill o un `plugin.json` | `pnpm validate-portable-plugins` |
 
 Anteponé `LC_ALL=C.UTF-8` a cada `bats` (ver más arriba). En Windows, `bats --jobs` no funciona:
-Git Bash no trae `flock` ni GNU `parallel`.
+Git Bash no trae `flock` ni GNU `parallel`. Usá `--workers`, que no los necesita.
 
-La CI (`.github/workflows/tests.yml`) corre todas las suites en cada pull request y en cada push a
-`main`, en Linux, Windows y macOS. En Ubuntu, `bootstrap.bats` se reparte en 3 shards que corren en paralelo y, dentro de
-cada shard, en paralelo con `bats --jobs`. El check `Tests` exige que pasen todas.
+La CI (`.github/workflows/tests.yml`) corre todas las suites en cada pull request y en cada push a `main`. El check `Tests`
+exige que pasen todas. Los tests se repiten por sistema operativo, que es donde aparecen los errores distintos, y no por
+versión de Python:
+
+| Sistema | Python | Por qué |
+|---|---|---|
+| macOS | 3.9 | El que trae macOS, y el más viejo que puede tener un usuario |
+| Linux y Windows | 3.13 | Lo que el motor solo hace desde 3.11 (leer TOML, las herramientas de browser), que con 3.9 se saltea, y lo que un Python nuevo haya quitado |
+
+`bootstrap.bats` corre en macOS con 3.13, porque las herramientas de browser piden 3.11 o más. En Windows no corren
+`bootstrap.bats` ni `merge-instructions.bats`, por lo que tardan.
 
 `pnpm run test:browser` ejecuta pruebas de registro browser desde el venv local,
 sin descargar dependencias. La prueba de lanzamiento real es opt-in mediante

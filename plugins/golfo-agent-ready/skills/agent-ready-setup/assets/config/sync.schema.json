@@ -22,6 +22,18 @@
         "project"
       ]
     },
+    "visibility": {
+      "description": "Qué repositorio acepta el sync para subir. private: solo uno que nadie puede leer sin una cuenta; si es público o no se pudo comprobar, no sube nada y los commits esperan. any: cualquiera, también uno público (references/team-sync.md, «Repositorio privado»).",
+      "type": "string",
+      "enum": [
+        "private",
+        "any"
+      ],
+      "default": "private",
+      "x-layers": [
+        "project"
+      ]
+    },
     "pushRetries": {
       "description": "Cuántas veces vuelve a traer e integrar cuando el remoto rechaza el push porque otro subió antes. Nunca hace force push.",
       "type": "integer",

@@ -3428,7 +3428,26 @@ provider_cli_path() {
   for provider_cli in "$@"; do
     cp "$fake_bin/$provider_cli" "$isolated_bin/$provider_cli"
   done
-  printf '%s:/usr/bin:/bin\n' "$isolated_bin"
+  source "$BATS_TEST_DIRNAME/provider-free-path.bash"
+  printf '%s:%s\n' "$isolated_bin" "$(provider_free_path /usr/bin /bin)"
+}
+
+# bats test_tags=area:cli
+@test "the PATH of a machine without agent CLIs hides the ones installed beside the system tools" {
+  case "$(uname -s)" in MINGW* | MSYS*) skip "ln -s copies in Git Bash, and no package installs an agent CLI there" ;; esac
+  source "$BATS_TEST_DIRNAME/provider-free-path.bash"
+  mkdir -p "$test_root/system bin" "$test_root/clean"
+  for tool in claude codex agy some-tool; do
+    printf '#!/bin/bash\necho "%s runs"\n' "$tool" > "$test_root/system bin/$tool"
+    chmod +x "$test_root/system bin/$tool"
+  done
+  isolated="$(provider_free_path "$test_root/system bin" "$test_root/clean")"
+  [[ "$isolated" == *":$test_root/clean" ]]
+  for tool in claude codex agy; do
+    [ -z "$(PATH="$isolated"; command -v "$tool")" ]
+  done
+  [ "$(PATH="$isolated:$PATH" some-tool)" = "some-tool runs" ]
+  [ -x "$test_root/system bin/claude" ]
 }
 
 # bats test_tags=area:cli

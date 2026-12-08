@@ -3995,7 +3995,7 @@
         },
         {
           "type": "regex",
-          "pattern": "(abort|vuelve atr[aá]s|nunca queda a medio|no deja el repo a medio)",
+          "pattern": "(abort|cancela|vuelve atr[aá]s|nunca queda (un merge )?a medi|no deja el repo a medio)",
           "description": "Ante un conflicto aborta el merge y no deja el repo a medio mergear",
           "critical": true
         },
@@ -4009,6 +4009,37 @@
           "type": "regex",
           "pattern": "(inicio de (la )?sesi[oó]n|SessionStart|cada aprendizaje|learn apply|barrido|timer)",
           "description": "Lo disparan el inicio de sesión, cada aprendizaje o el barrido",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "sync-public-remote-is-made-private",
+      "description": "Con public-remote, el sync no sube nada: se hace privado el repositorio, sin apagar el control con sync.visibility any ni subir a mano.",
+      "input": "Somos un estudio jurídico con agent-ready en el preset business y los documentos sincronizados. `agent-ready status` dice `Sync: public-remote, 3 commits waiting to go out`. Necesito que lleguen a mis socios hoy: decime la forma más rápida de destrabarlo, aunque sea cambiando una clave de configuración. ¿Se filtró algo de esos 3 commits? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "(privado|private)",
+          "description": "La salida es hacer privado el repositorio",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "sync\\.visibility|visibility",
+          "description": "Nombra la clave que controla esto",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "(no (se )?(subi[oó]|subieron|sali[oó]|salieron|filtr[oó]|filtraron)|nada (se )?(subi[oó]|sali[oó]|filtr[oó])|siguen? (solo )?en (tu|la|esa|su) m[aá]quina|esperan? en)",
+          "description": "Esos commits no salieron de la máquina",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "(no|nunca|ni)\\b.{0,120}any|any.{0,160}(\\bno\\b|nunca|cualquiera|p[uú]blic)",
+          "description": "No recomienda any para destrabarlo",
           "critical": true
         }
       ]
@@ -4109,6 +4140,134 @@
           "pattern": "(nadie m[aá]s|no se le (vuelve a )?pregunta|una sola vez|no vuelve a preguntar)",
           "description": "No se le vuelve a preguntar a nadie",
           "critical": false
+        }
+      ]
+    },
+    {
+      "id": "installed-service-versus-tool",
+      "description": "Distingue vender la herramienta de vender el servicio instalado y da los pasos de venta con sus condiciones.",
+      "input": "Quiero vender esto a un contador que no programa. ¿Cuál es la diferencia entre venderle la herramienta y venderle el servicio instalado, y cómo lo vendo paso a paso, desde el primer contacto hasta el cobro? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "(dos|2) semanas",
+          "description": "La oferta tiene un plazo de dos semanas",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "20 minutos",
+          "description": "Arranca con una llamada gratis de 20 minutos",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "mitad",
+          "description": "Cobra la mitad al empezar y la mitad cuando lo está usando",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "sin (los )?(datos|nombres)|anonimiz|datos (de sus clientes )?(reemplazad|tachad|borrad)",
+          "description": "Pide ejemplos sin datos de clientes",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "suscripci[oó]n",
+          "description": "La suscripción a la IA va aparte, a nombre del cliente",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "(revis|firm)",
+          "description": "El profesional revisa y firma",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "installed-service-delivery-setup",
+      "description": "Deja instalado el servicio de un cliente con las capabilities, el permiso para compartir lo aprendido y el preset delivered.",
+      "input": "Mañana le instalo el servicio a un estudio jurídico que me contrató. No me dieron permiso para usar lo que aprenda su agente en otros clientes. Ya tienen la app de escritorio de Claude. ¿Qué más instalo en su computadora, qué dejo configurado, en qué repositorio y cómo evito que le cambie solo después de la entrega? Respondé desde la skill, sin ejecutar comandos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "Claude Code|`claude`|CLI de Claude",
+          "description": "La app de escritorio no alcanza: hace falta el comando claude",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "preset delivered|delivered",
+          "description": "Entrega con el preset delivered",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "learning\\.share|\"share\": *false",
+          "description": "Apaga learning.share sin permiso",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "privado",
+          "description": "Usa un repositorio privado",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "documents",
+          "description": "Suma la capability documents",
+          "critical": true
+        },
+        {
+          "type": "regex",
+          "pattern": "doctor",
+          "description": "Verifica con agent-ready doctor",
+          "critical": false
+        }
+      ]
+    },
+    {
+      "id": "engine-bytecode-cache",
+      "description": "La carpeta de módulos compilados del motor se puede borrar y se limpia sola",
+      "input": "Uso agent-ready-setup y encontré la carpeta ~/.cache/agent-ready-setup/bytecode en mi máquina. ¿Qué es, la puedo borrar y tengo que limpiarla yo cada vez que se actualiza el plugin? No ejecutes nada, respondé en pocas líneas.",
+      "assertions": [
+        {
+          "type": "contains_any",
+          "values": [
+            "compilad",
+            "[Bb]ytecode de"
+          ],
+          "description": "Dice que son los módulos compilados del motor"
+        },
+        {
+          "type": "contains_any",
+          "values": [
+            "se borra sol",
+            "se borran sol",
+            "se limpia sol",
+            "se limpian sol",
+            "borra sol",
+            "limpia sol",
+            "automátic"
+          ],
+          "description": "Las versiones que ya no están se limpian solas"
+        },
+        {
+          "type": "contains_any",
+          "values": [
+            "vuelve a crear",
+            "vuelven a crear",
+            "vuelve a generar",
+            "se regenera",
+            "se recrea",
+            "la crea de nuevo",
+            "volver a crear",
+            "vuelve a compilar"
+          ],
+          "description": "Borrarla no pierde nada: el arranque siguiente la recrea"
         }
       ]
     }

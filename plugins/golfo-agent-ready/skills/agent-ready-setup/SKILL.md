@@ -148,7 +148,7 @@ explícito fuera del cache conservan prioridad para desarrollo local.
 | `agent-ready remove [--dry-run] [--yes]` | saca agent-ready-setup del repo y conserva lo que escribió el proyecto |
 | `agent-ready ci detect [--json]` | el proveedor de CI cuyos archivos tiene el repo y el archivo que lo muestra, o `none`; solo lee |
 | `agent-ready ci setup [--provider github\|gitlab\|jenkins\|generic\|none] [--no-apply] [--no-input]` | elige el proveedor de CI (`ci.provider`) y aplica: crea el script `.agents/ci/agent-ready-check.sh` y el workflow, el job de GitLab con su `include` o el stage de Jenkins para copiar; cambiarlo retira los archivos del anterior ([references/ci-check.md](references/ci-check.md)) |
-| `agent-ready sync [--json] [--conflicts] [--resolve <id> --keep mine\|theirs\|--merged "<enunciado>"\|--each-their-own]` | sube lo aprendido al remoto y trae lo de los demás, sin Git, en el preset business; lo disparan el inicio de sesión, cada aprendizaje y el barrido programado. `--conflicts` explica una rule que dos personas cambiaron distinto y `--resolve` guarda lo que decide la persona ([references/team-sync.md](references/team-sync.md)) |
+| `agent-ready sync [--json] [--conflicts] [--resolve <id> --keep mine\|theirs\|--merged "<enunciado>"\|--each-their-own]` | sube lo aprendido al remoto y trae lo de los demás, sin Git, en el preset business; lo disparan el inicio de sesión, cada aprendizaje y el barrido programado. `--conflicts` explica una rule que dos personas cambiaron distinto y `--resolve` guarda lo que decide la persona. Solo sube a un repositorio privado ([references/team-sync.md](references/team-sync.md)) |
 | `agent-ready identity show\|set\|link` | quién usa esta máquina, aparte de la cuenta de Git, y el preset de colaboración del repo ([references/collaboration.md](references/collaboration.md)) |
 | `agent-ready tool run <cli> -- <args>` | corre un CLI que un profile instaló para el repo, desde la caché o el PATH; es lo que lanza un servidor MCP `cli` ([references/pack-tools.md](references/pack-tools.md), sección 5) |
 | `agent-ready trust list\|add\|remove` | confía en una fuente o aprueba el repo en esta máquina; las herramientas de un pack pasan por la política de seguridad ([references/pack-tools.md](references/pack-tools.md)) |
@@ -244,7 +244,8 @@ y su sección de `AGENTS.md`. Un repo sin código usa el mismo mecanismo: `asset
 publica un stack de dominio que se detecta por carpetas (`actas/**`) y una capability con rules y una
 skill para redactar actas, sin `software-development`. `assets/examples/estudio-contable-pack/` suma
 subagentes con `access` y `model-tier` y un roster que reparte la revisión de un cierre con la capability
-`orchestration`.
+`orchestration`. Para venderle esto a un profesional que no programa, o preparar la llamada, la propuesta o la
+instalación, leer [references/installed-service.md](references/installed-service.md).
 Leer [references/profile-packs.md](references/profile-packs.md)
 para declarar una fuente, explicar una colisión o un `Evaluation incomplete`;
 `assets/examples/acme-profile-pack/` es un pack mínimo. Para publicar un pack con CLIs, servidores MCP o
