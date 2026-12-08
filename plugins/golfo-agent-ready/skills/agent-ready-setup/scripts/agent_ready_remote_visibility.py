@@ -35,6 +35,9 @@ SCP_LIKE_URL = re.compile(r"^(?:[^@/\\]+@)?(?P<host>[^:/\\]{2,}):(?P<path>.+)$")
 # How this machine reaches the network, the only settings of the user the anonymous check keeps.
 NETWORK_SETTINGS = ("proxy", "sslCAInfo", "sslCAPath", "sslBackend", "sslVerify", "schannelCheckRevoke")
 PATH_SETTINGS = ("sslCAInfo", "sslCAPath")
+# The same in the environment. GIT_SSL_CERT and GIT_SSL_KEY are credentials of the user, so they stay out.
+NETWORK_VARIABLES = ("GIT_EXEC_PATH", "GIT_SSL_CAINFO", "GIT_SSL_CAPATH", "GIT_SSL_NO_VERIFY", "GIT_SSL_VERSION")
+PATH_VARIABLES = ("GIT_SSL_CAINFO", "GIT_SSL_CAPATH")
 
 
 def run_git(directory, *arguments, environment=None, timeout=None):
@@ -78,6 +81,11 @@ def anonymous_url(url):
     return f"https://{host}/{path.lstrip('/')}", host in SAME_PATH_HOSTS
 
 
+def path_from(project_root, path):
+    """``path`` as Git reads it in the project: the check runs in another folder."""
+    return path if path.startswith("/") else os.path.join(os.path.abspath(project_root), path)
+
+
 def write_anonymous_configuration(home, project_root, target):
     """A Git configuration without credentials nor URL rewrites, with the network settings this machine uses for
     ``target`` (also the ones of ``http.<url>.*``)."""
@@ -86,6 +94,8 @@ def write_anonymous_configuration(home, project_root, target):
         kind = ("--type=path",) if name in PATH_SETTINGS else ()
         value = run_git(project_root, "config", *kind, "--get-urlmatch", f"http.{name}", target).stdout.strip()
         if value:
+            if name in PATH_SETTINGS:
+                value = path_from(project_root, value)
             escaped = value.replace("\\", "\\\\").replace('"', '\\"')
             lines.append(f'\t{name} = "{escaped}"')
     path = os.path.join(home, ".gitconfig")
@@ -93,10 +103,13 @@ def write_anonymous_configuration(home, project_root, target):
         handle.write("\n".join(lines) + "\n")
 
 
-def anonymous_environment(home):
+def anonymous_environment(home, project_root):
     """The environment of a visitor: no askpass, no system nor injected configuration and an empty home (no .netrc)."""
     environment = {name: value for name, value in os.environ.items()
-                   if not name.startswith("GIT_") or name.startswith("GIT_SSL_") or name == "GIT_EXEC_PATH"}
+                   if not name.startswith("GIT_") or name in NETWORK_VARIABLES}
+    for name in PATH_VARIABLES:
+        if environment.get(name):
+            environment[name] = path_from(project_root, environment[name])
     environment.pop("SSH_ASKPASS", None)
     environment.update({"HOME": home, "XDG_CONFIG_HOME": os.path.join(home, ".config"), "GIT_TERMINAL_PROMPT": "0",
                         "GIT_CONFIG_NOSYSTEM": "1",
@@ -113,7 +126,7 @@ def url_visibility(project_root, url):
     with tempfile.TemporaryDirectory(prefix="agent-ready-visibility-") as home:
         write_anonymous_configuration(home, project_root, target)
         try:
-            result = run_git(home, "ls-remote", "--heads", "--", target, environment=anonymous_environment(home),
+            result = run_git(home, "ls-remote", "--heads", "--", target, environment=anonymous_environment(home, project_root),
                              timeout=CHECK_TIMEOUT_SECONDS)
         except subprocess.TimeoutExpired:
             return UNKNOWN, f"{target} gave no answer in {CHECK_TIMEOUT_SECONDS} seconds"
