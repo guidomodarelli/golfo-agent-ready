@@ -98,7 +98,7 @@ LC_ALL=C.UTF-8 bash scripts/run-bats.sh --filter-tags area:skill-source plugins/
 | Suite | Área | Qué cubre | Archivos | Tests | En Windows |
 |---|---|---|---|---|---|
 | `bootstrap.bats` | `area:session-start` | SessionStart y el registro de los servidores MCP del browser | `assets/common/hooks/sync-marketplace.sh`, `scripts/setup-browser-tools.py` | 5 | ~1,4 min |
-| `bootstrap.bats` | `area:cli` | argumentos, flags y salidas de bootstrap y del hook, y qué provider se usa | `scripts/bootstrap.sh`, `scripts/resolve-provider.sh` | 15 | <1 min |
+| `bootstrap.bats` | `area:cli` | argumentos, flags y salidas de bootstrap y del hook, y qué provider se usa | `scripts/bootstrap.sh`, `scripts/resolve-provider.sh` | 16 | <1 min |
 | `bootstrap.bats` | `area:pr-template` | el template de PR de GitHub y su bloque gestionado | `scripts/managed-block.sh` | 4 | ~1,4 min |
 | `bootstrap.bats` | `area:projection` | los árboles de Claude, `.agents` y Codex | `scripts/bootstrap-asset-projection.sh` | 2 | <1 min |
 | `bootstrap.bats` | `area:stacks` | las rules y los adaptadores de cada stack | `scripts/bootstrap-asset-projection.sh`, el pack de contenido | 2 | ~1,5 min |
