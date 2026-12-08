@@ -15,8 +15,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A pull request runs only the jobs its files can break (scripts/select-test-jobs.js). A push to main and a
+  # manual run take every job, which is what finds a rule of that script that skips too much.
+  select:
+    name: Select the jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shell: ${{ steps.select.outputs.shell }}
+      agent-ready: ${{ steps.select.outputs.agent-ready }}
+      browser: ${{ steps.select.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -n "$BASE_SHA" ]]; then
+            node scripts/select-test-jobs.js "$BASE_SHA" | tee -a "$GITHUB_OUTPUT"
+          else
+            printf '%s=true\n' shell agent-ready browser | tee -a "$GITHUB_OUTPUT"
+          fi
+
   shell:
     name: Shell suites
+    needs: select
+    if: needs.select.outputs.shell == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -47,6 +76,8 @@ jobs:
   # new shard only waits in the queue, and what helps is less work.
   agent-ready:
     name: Agent Ready (${{ matrix.os }}, ${{ matrix.part }})
+    needs: select
+    if: needs.select.outputs.agent-ready == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -125,6 +156,8 @@ jobs:
 
   browser:
     name: Browser registration
+    needs: select
+    if: needs.select.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -141,24 +174,29 @@ jobs:
       - run: pnpm run setup:browser-tests
       - run: pnpm run test:browser
 
-  # The check that reports for the whole workflow: every suite has to pass, and a skipped or cancelled one does not.
+  # The check that reports for the whole workflow: every selected job has to pass, and only a job that was not
+  # selected may be skipped.
   tests:
     name: Tests
     if: always()
-    needs: [shell, agent-ready, browser]
+    needs: [select, shell, agent-ready, browser]
     runs-on: ubuntu-latest
     steps:
-      - name: Require every suite to pass
+      - name: Require every selected job to pass
         env:
           RESULTS: >-
-            shell=${{ needs.shell.result }}
-            agent-ready=${{ needs.agent-ready.result }}
-            browser=${{ needs.browser.result }}
+            select=true=${{ needs.select.result }}
+            shell=${{ needs.select.outputs.shell }}=${{ needs.shell.result }}
+            agent-ready=${{ needs.select.outputs.agent-ready }}=${{ needs.agent-ready.result }}
+            browser=${{ needs.select.outputs.browser }}=${{ needs.browser.result }}
         run: |
           failed=0
           for entry in $RESULTS; do
-            if [[ "${entry#*=}" != success ]]; then
-              echo "::error::${entry%%=*} ended with '${entry#*=}' (expected 'success')."
+            IFS='=' read -r job selected result <<< "$entry"
+            expected=success
+            [[ "$selected" != false ]] || expected=skipped
+            if [[ "$result" != "$expected" ]]; then
+              echo "::error::$job ended with '$result' (expected '$expected')."
               failed=1
             fi
           done
