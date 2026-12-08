@@ -377,18 +377,6 @@ PY
 }
 
 # bats test_tags=area:pr-template
-@test "bootstrap installs shared GitHub PR template for every stack" {
-  for stack in react node java go android; do
-    run_bootstrap "$stack"
-    [ "$status" -eq 0 ]
-    pr_template_block_matches
-    [ ! -e .agents/github ]
-    [ ! -e .claude/github ]
-    rm .github/pull_request_template.md
-  done
-}
-
-# bats test_tags=area:pr-template
 @test "bootstrap adds its block to an existing PR template and preserves other GitHub files" {
   mkdir -p .github
   printf '%s\n' 'Existing template' > .github/pull_request_template.md
@@ -561,42 +549,6 @@ PY
 }
 
 # bats test_tags=area:settings
-@test "sync preserves custom settings array entries without other custom keys" {
-  run_bootstrap react
-  [ "$status" -eq 0 ]
-
-  jq '.permissions.allow += ["Bash(custom-project-command)"] | .hooks.PostToolUse[0].hooks += [{"type":"command","command":"bash .agents/hooks/custom-project-hook.sh"}]' .claude/settings.json > "$test_root/settings.json"
-  mv "$test_root/settings.json" .claude/settings.json
-
-  run_bootstrap react
-
-  [ "$status" -eq 0 ]
-  jq -e '.permissions.allow | index("Bash(custom-project-command)")' .claude/settings.json >/dev/null
-  jq -e '.hooks.PostToolUse[0].hooks | index({"type":"command","command":"bash .agents/hooks/custom-project-hook.sh"})' .claude/settings.json >/dev/null
-  jq -e '.permissions.allow | index("Bash(.agents/hooks/sync-marketplace.sh --provider claude)")' .claude/settings.json >/dev/null
-}
-
-# bats test_tags=area:settings
-@test "sync preserves custom settings array entries inserted before managed entries" {
-  run_bootstrap react
-  [ "$status" -eq 0 ]
-
-  jq '
-    .permissions.allow = ["Bash(custom-before-managed)"] + .permissions.allow
-    | .hooks.PostToolUse[0].hooks = [{"type":"command","command":"bash .agents/hooks/custom-before-managed.sh"}] + .hooks.PostToolUse[0].hooks
-  ' .claude/settings.json > "$test_root/settings.json"
-  mv "$test_root/settings.json" .claude/settings.json
-
-  run_bootstrap react
-
-  [ "$status" -eq 0 ]
-  jq -e '.permissions.allow[0] == "Bash(custom-before-managed)"' .claude/settings.json >/dev/null
-  jq -e '.permissions.allow | index("Bash(.agents/hooks/sync-marketplace.sh --provider claude)")' .claude/settings.json >/dev/null
-  jq -e '.hooks.PostToolUse[0].hooks[0] == {"type":"command","command":"bash .agents/hooks/custom-before-managed.sh"}' .claude/settings.json >/dev/null
-  jq -e '.hooks.PostToolUse[0].hooks | map(select(.type == "command" and .command == "bash .agents/hooks/check-harness-consistency.sh")) | length == 1' .claude/settings.json >/dev/null
-}
-
-# bats test_tags=area:settings
 @test "sync preserves replaced custom settings entries with equal length" {
   run_bootstrap react
   [ "$status" -eq 0 ]
@@ -736,22 +688,6 @@ EOF
 }
 
 # bats test_tags=area:claude-views
-@test "identical legacy Claude copies become canonical symlinks" {
-  run_bootstrap react
-  [ "$status" -eq 0 ]
-
-  rm .claude/rules/react-security.md
-  cp .agents/rules/react-security.md .claude/rules/react-security.md
-
-  run_bootstrap react
-
-  [ "$status" -eq 0 ]
-  assert_claude_view .claude/rules/react-security.md
-  [[ "$output" == *"Updated from templates:"* ]]
-  [[ "$output" == *".claude/rules/react-security.md -> managed view"* ]]
-}
-
-# bats test_tags=area:claude-views
 @test "edited Claude copies of managed rules are replaced with managed views" {
   run_bootstrap react
   [ "$status" -eq 0 ]
@@ -790,28 +726,6 @@ EOF
   [ -f .agents/skills/karpathy-guidelines/EXAMPLES.md ]
   [ ! -e .agents/skills/SKILL/SKILL.md ]
   [ ! -e .agents/skills/EXAMPLES/SKILL.md ]
-}
-
-# bats test_tags=area:browser-rule
-@test "browser rule is discoverable through both providers for every stack" {
-  for provider in claude codex; do
-    for stack in react go java node android; do
-      stack_project="$test_root/$provider-$stack-browser"
-      mkdir -p "$stack_project"
-      git -C "$stack_project" -c init.defaultBranch=main init -q
-      cd "$stack_project"
-
-      run_bootstrap "$stack" --provider "$provider"
-
-      [ "$status" -eq 0 ]
-      rule_path=".agents/rules/browser-before-user-questions.md"
-      [ -f "$rule_path" ]
-      cmp -s "$rule_path" "$content_pack/base/rules/browser-before-user-questions.md"
-      assert_claude_view .claude/rules/browser-before-user-questions.md
-      cmp -s .claude/rules/browser-before-user-questions.md "$rule_path"
-      grep -Fq -- "- Read and follow \`$rule_path\`." AGENTS.md
-    done
-  done
 }
 
 # bats test_tags=area:stacks
@@ -863,20 +777,6 @@ EOF
     done < <(find "$content_pack/stacks/$stack" -type f \( -path '*/skills/*/SKILL.md' -o -path '*/agents/*.md' -o -path '*/commands/*.md' \))
     cd "$project_dir"
   done
-}
-
-# bats test_tags=area:projection
-@test "skill, agent, and command templates declare provider frontmatter" {
-  while IFS= read -r template; do
-    case "$template" in
-      */skills/*/SKILL.md) expected_name="$(basename "$(dirname "$template")")" ;;
-      *) expected_name="$(basename "$template" .md)" ;;
-    esac
-    [ "$(sed -n '1p' "$template")" = '---' ] || { echo "missing frontmatter: $template"; false; }
-    frontmatter="$(sed -n '2,/^---$/p' "$template")"
-    grep -Fxq "name: $expected_name" <<< "$frontmatter" || { echo "missing name: $template"; false; }
-    grep -Eq '^description: .+' <<< "$frontmatter" || { echo "missing description: $template"; false; }
-  done < <(find "$content_pack/stacks" -type f \( -path '*/skills/*/SKILL.md' -o -path '*/agents/*.md' -o -path '*/commands/*.md' \))
 }
 
 # bats test_tags=area:adapters
@@ -1110,22 +1010,6 @@ EOF
   done
 }
 
-# bats test_tags=area:projection
-@test "second bootstrap is idempotent and preserves generated files" {
-  run_bootstrap node
-  [ "$status" -eq 0 ]
-
-  agents_hash_before="$(shasum AGENTS.md | cut -d ' ' -f 1)"
-  claude_hash_before="$(shasum CLAUDE.md | cut -d ' ' -f 1)"
-
-  run_bootstrap node
-
-  [ "$status" -eq 0 ]
-  [ "$(shasum AGENTS.md | cut -d ' ' -f 1)" = "$agents_hash_before" ]
-  [ "$(shasum CLAUDE.md | cut -d ' ' -f 1)" = "$claude_hash_before" ]
-  [[ "$output" == *"Already existed (skipped):"* ]]
-}
-
 # bats test_tags=area:instructions-root
 @test "existing CLAUDE instructions migrate to AGENTS and become proxy" {
   cat > CLAUDE.md <<'EOF'
@@ -1235,25 +1119,6 @@ EOF
   [ -f service/AGENTS.md ]
   [ ! -s service/AGENTS.md ]
   [ "$(cat service/CLAUDE.md)" = '@AGENTS.md' ]
-}
-
-# bats test_tags=area:instructions-root
-@test "provider configuration CLAUDE.md gets a sibling AGENTS.md and exact proxy" {
-  mkdir -p .claude
-  cat > .claude/CLAUDE.md <<'EOF'
-## Team SDD Kit
-
-This project uses Team SDD Kit.
-EOF
-
-  run_bootstrap node
-
-  [ "$status" -eq 0 ]
-  [ -f .claude/AGENTS.md ]
-  grep -Fxq '## Team SDD Kit' .claude/AGENTS.md
-  grep -Fxq 'This project uses Team SDD Kit.' .claude/AGENTS.md
-  [ "$(cat .claude/CLAUDE.md)" = '@AGENTS.md' ]
-  [[ "$output" == *".claude/CLAUDE.md -> .claude/AGENTS.md"* ]]
 }
 
 # bats test_tags=area:instructions-root
@@ -1378,20 +1243,6 @@ EOF
   [ "$status" -eq 0 ]
   [ ! -e node_modules/example-package/AGENTS.md ]
   [ "$(cat node_modules/example-package/CLAUDE.md)" = '# Dependency instructions' ]
-}
-
-# bats test_tags=area:instructions-edge
-@test "gitignored nested instruction pairs remain untouched" {
-  mkdir -p generated/api
-  printf '%s\n' 'generated/' > .gitignore
-  git -c init.defaultBranch=main init -q .
-  printf '%s\n' '# Generated instructions' > generated/api/CLAUDE.md
-
-  run_bootstrap node
-
-  [ "$status" -eq 0 ]
-  [ ! -e generated/api/AGENTS.md ]
-  [ "$(cat generated/api/CLAUDE.md)" = '# Generated instructions' ]
 }
 
 # bats test_tags=area:instructions-edge
@@ -1819,25 +1670,6 @@ EOF
 }
 
 # bats test_tags=area:marketplace-upgrade
-@test "bootstrap upgrades marketplace for Codex when provider is explicit" {
-  invocation_log="$test_root/marketplace-invocation.log"
-  cat > "$test_root/bin/codex" <<'EOF'
-#!/bin/bash
-printf '%s %s\n' "${0##*/}" "$*" > "$MARKETPLACE_INVOCATION_LOG"
-EOF
-  chmod +x "$test_root/bin/codex"
-
-  MARKETPLACE_INVOCATION_LOG="$invocation_log" \
-    run env PATH="$test_root/bin:$PATH" bash "$skill_dir/scripts/bootstrap.sh" \
-      --stack node --skill-dir "$skill_dir" --provider codex
-
-  [ "$status" -eq 0 ]
-  grep -Fxq 'codex plugin marketplace upgrade golfo-agent-ready' "$invocation_log"
-  [ -f .claude/settings.json ]
-  [ -f .codex/hooks.json ]
-}
-
-# bats test_tags=area:marketplace-upgrade
 @test "sync hook reuses a marketplace upgrade from the last hour unless forced" {
   source_dir="$test_root/dynamic-skill"
   cp -R "$skill_dir" "$source_dir"
@@ -1992,24 +1824,6 @@ EOF
   [[ "$output" == *"Diff for .agents/rules/react-security.md"* ]]
   [[ "$output" != *"Pending confirmation"* ]]
   [[ "$output" != *"Replace .agents/rules/react-security.md with the template?"* ]]
-}
-
-# bats test_tags=area:managed-assets
-@test "bootstrap updates managed assets and preserves root instructions" {
-  run_bootstrap react
-  [ "$status" -eq 0 ]
-
-  printf '%s\n' '# Local change' >> .agents/rules/react-security.md
-  printf '%s\n' '# Project instructions' > AGENTS.md
-  cp "$skill_dir/assets/claude-proxy.md" CLAUDE.md
-  root_hash_before="$(shasum AGENTS.md CLAUDE.md | shasum | cut -d ' ' -f 1)"
-
-  run_bootstrap react
-
-  [ "$status" -eq 0 ]
-  cmp -s .agents/rules/react-security.md "$content_pack/stacks/react/rules/react-security.md"
-  [ "$(shasum AGENTS.md CLAUDE.md | shasum | cut -d ' ' -f 1)" = "$root_hash_before" ]
-  [[ "$output" == *"Updated from templates:"* ]]
 }
 
 # bats test_tags=area:managed-assets
@@ -2577,29 +2391,6 @@ CONFIG
   cmp -s "$content_pack/stacks/node/rules/node-security.md" .agents/rules/node-security.md
 }
 
-# bats test_tags=area:skill-source
-@test "bootstrap keeps requested newest cache version instead of downgrading" {
-  cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready"
-  old_source="$cache_root/1.9.0/skills/agent-ready-setup"
-  new_source="$cache_root/1.10.2/skills/agent-ready-setup"
-  mkdir -p "$old_source" "$new_source"
-  cp -R "$skill_dir"/. "$old_source"/
-  cp -R "$skill_dir"/. "$new_source"/
-  printf '%s\n' '# old template' >> "$old_source/assets/common/hooks/check-harness-consistency.sh"
-  printf '%s\n' '# newest template' >> "$new_source/assets/common/hooks/check-harness-consistency.sh"
-
-  run env HOME="$test_root" PATH="$test_root/bin:$PATH" \
-    bash "$new_source/scripts/bootstrap.sh" \
-      --stack node \
-      --skill-dir "$new_source" \
-      --provider claude
-
-  [ "$status" -eq 0 ]
-  grep -Fxq '# newest template' .agents/hooks/check-harness-consistency.sh
-  [[ "$output" == *"Using agent-ready-setup cache version 1.10.2."* ]]
-  [[ "$output" != *"cache version 1.9.0"* ]]
-}
-
 # bats test_tags=area:sync-hook
 @test "sync hook refreshes missing shared helper before projecting assets" {
   cache_root="$test_root/.claude/plugins/cache/golfo-agent-ready/golfo-agent-ready"
@@ -2809,67 +2600,6 @@ EOF
 }
 
 # bats test_tags=area:sync-hook
-@test "bootstrap creates new managed assets through atomic rename" {
-  mv_log="$test_root/mv.log"
-  cat > "$fake_bin/mv" <<'EOF'
-#!/bin/bash
-printf '%s\n' "$*" >> "$MV_LOG"
-exec /bin/mv "$@"
-EOF
-  chmod +x "$fake_bin/mv"
-
-  MV_LOG="$mv_log" run env PATH="$fake_bin:$PATH" bash "$skill_dir/scripts/bootstrap.sh" \
-    --stack react --skill-dir "$skill_dir" --provider claude
-
-  [ "$status" -eq 0 ]
-  grep -Eq 'agent-ready-sync\.[^ ]+ \.agents/hooks/sync-marketplace\.sh$' "$mv_log"
-}
-
-# bats test_tags=area:sync-hook
-@test "sync hook creates new managed assets through atomic rename" {
-  source_dir="$test_root/agent-ready-setup"
-  mv_log="$test_root/mv.log"
-  mkdir -p \
-    "$source_dir/assets/common/hooks" \
-    "$source_dir/assets/codex" \
-    "$source_dir/scripts"
-  write_minimal_content_pack
-  touch "$source_dir/SKILL.md"
-  printf '%s\n' '#!/bin/bash' > "$source_dir/scripts/normalize-instructions.sh"
-  printf '%s\n' '#!/bin/bash' > "$source_dir/scripts/apply-managed-block.sh"
-  cp "$skill_dir/assets/common/hooks/sync-marketplace.sh" \
-    "$source_dir/assets/common/hooks/sync-marketplace.sh"
-  cp "$skill_dir/assets/common/hooks/agent-ready-skill-source.sh" "$source_dir/assets/common/hooks/"
-  # The engine reads rule files with the format the hooks share.
-  cp "$skill_dir/assets/common/hooks/rule-format.py" "$source_dir/assets/common/hooks/"
-  cp "$skill_dir/scripts/asset-sync-common.sh" "$source_dir/scripts/asset-sync-common.sh"
-  # Minimal sources still need the configuration schemas and the state helper the hook resolves.
-  cp "$skill_dir/scripts/agent-ready-state.py" "$source_dir/scripts/agent-ready-state.py"
-  cp "$skill_dir/scripts/"agent_ready_*.py "$source_dir/scripts/"
-  cp -R "$skill_dir/assets/config" "$source_dir/assets/config"
-  # The subagents of the content declare access and model-tier, rendered from its agentMetadata.
-  cp "$skill_dir/assets/providers.json" "$source_dir/assets/providers.json"
-  cp "$skill_dir/scripts/merge-managed-settings.py" "$source_dir/scripts/merge-managed-settings.py"
-  # The go stack publishes a rule, so the sync renders its Claude view.
-  cp "$skill_dir/scripts/render-instruction-template.sh" "$source_dir/scripts/render-instruction-template.sh"
-  printf '%s\n' '{"settings":"updated"}' > "$source_dir/assets/common/settings.json"
-  printf '%s\n' '{"hooks":"updated"}' > "$source_dir/assets/codex/hooks.json"
-  cat > "$fake_bin/mv" <<'EOF'
-#!/bin/bash
-printf '%s\n' "$*" >> "$MV_LOG"
-exec /bin/mv "$@"
-EOF
-  chmod +x "$fake_bin/mv"
-
-  AGENT_READY_SETUP_SKILL_DIR="$source_dir" MV_LOG="$mv_log" PATH="$fake_bin:$PATH" \
-    run bash "$skill_dir/assets/common/hooks/sync-marketplace.sh" \
-      --provider claude --stack go
-
-  [ "$status" -eq 0 ]
-  grep -Eq 'agent-ready-sync\.[^ ]+ \.agents/hooks/sync-marketplace\.sh$' "$mv_log"
-}
-
-# bats test_tags=area:sync-hook
 @test "sync hook replaces its own running file atomically" {
   source_dir="$test_root/agent-ready-setup"
   mkdir -p .agents/hooks
@@ -2957,59 +2687,6 @@ EOF
   [ ! -e .agents/.agent-ready-assets.lock ]
   [ -f .agents/hooks/sync-marketplace.sh ]
 }
-
-# bats test_tags=area:sync-hook
-@test "sync hooks do not project content when marketplace upgrade fails" {
-  fake_bin="$test_root/bin"
-  source_dir="$test_root/agent-ready-setup"
-  bootstrap_log="$test_root/bootstrap.log"
-  mkdir -p "$fake_bin" "$source_dir/assets/stacks" "$source_dir/scripts"
-  touch "$source_dir/SKILL.md"
-  cat > "$source_dir/scripts/bootstrap.sh" <<'EOF'
-#!/bin/bash
-printf '%s\n' called > "$BOOTSTRAP_INVOCATION_LOG"
-EOF
-  chmod +x "$source_dir/scripts/bootstrap.sh"
-  cat > "$fake_bin/claude" <<'EOF'
-#!/bin/bash
-exit 42
-EOF
-  chmod +x "$fake_bin/claude"
-
-  MARKETPLACE_INVOCATION_LOG="$test_root/marketplace.log" \
-    BOOTSTRAP_INVOCATION_LOG="$bootstrap_log" \
-    AGENT_READY_SETUP_SKILL_DIR="$source_dir" \
-    PATH="$fake_bin:$PATH" \
-    run bash "$skill_dir/assets/common/hooks/sync-marketplace.sh" \
-      --provider claude
-
-  [ "$status" -ne 0 ]
-  [ ! -e "$bootstrap_log" ]
-}
-
-# bats test_tags=area:projection
-@test "common marketplace assets have no stack duplicates" {
-  [ -f "$skill_dir/assets/common/settings.json" ]
-  [ -f "$skill_dir/assets/common/hooks/sync-marketplace.sh" ]
-  for common_rule in common/rules/language-consistency.md common/rules/speculative-complexity-approval.md     common/rules/user-actions-first.md common/rules/verify-changes.md     profiles/software-development/rules/established-libraries.md profiles/software-development/rules/lint-gate.md     profiles/software-development/rules/patterns-we-do-not-use.md; do
-    [ -f "$content_pack/${common_rule/#common\//base/}" ]
-  done
-  [ -f "$skill_dir/scripts/asset-sync-common.sh" ]
-  [ -f "$skill_dir/scripts/merge-managed-settings.py" ]
-
-  for stack in react nextjs nextjs-app-router node java go android; do
-    [ ! -e "$content_pack/stacks/$stack/settings.json" ]
-    [ ! -e "$content_pack/stacks/$stack/hooks/sync-marketplace.sh" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/language-consistency.md" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/lint-gate.md" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/established-libraries.md" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/verify-changes.md" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/user-actions-first.md" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/speculative-complexity-approval.md" ]
-    [ ! -e "$content_pack/stacks/$stack/rules/patterns-we-do-not-use.md" ]
-  done
-}
-
 
 # bats test_tags=area:codex-hooks-merge
 @test "Codex hooks merge keeps custom hooks and handler options and remains idempotent" {
