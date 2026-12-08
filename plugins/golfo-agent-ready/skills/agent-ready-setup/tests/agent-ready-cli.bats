@@ -694,11 +694,9 @@ PY
   [[ "$output" == *"is not inside a Git worktree"* ]]
   [[ "$output" == *"fix: run it from a repository, or pass --project <path>"* ]]
 
-  if PATH="$(getconf PATH 2>/dev/null || printf '/usr/bin:/bin')" command -v claude >/dev/null; then
-    skip "a real agent CLI is installed in the system PATH"
-  fi
   cd "$project_dir"
-  run --separate-stderr env PATH="$(dirname "$(command -v git)"):$(dirname "$(command -v python3)"):$(dirname "$(command -v bash)")" python3 "$cli" doctor --offline
+  source "$BATS_TEST_DIRNAME/provider-free-path.bash"
+  run --separate-stderr env PATH="$(provider_free_path "$(dirname "$(command -v git)")" "$(dirname "$(command -v python3)")" "$(dirname "$(command -v bash)")")" python3 "$cli" doctor --offline
   [ "$status" -eq 1 ]
   [[ "$output" == *"claude and codex are not on PATH"* ]]
   [[ "$output" == *"fix: install Claude Code (claude) or Codex (codex)"* ]]
