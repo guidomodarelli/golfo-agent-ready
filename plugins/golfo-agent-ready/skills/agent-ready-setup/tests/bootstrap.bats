@@ -3212,6 +3212,26 @@ provider_cli_path() {
 }
 
 # bats test_tags=area:cli
+@test "resolve-provider prints only the provider where SIGPIPE is ignored" {
+  hermes_home="$test_root/hermes-home"
+  isolated_path="$(provider_cli_path codex-only codex)"
+  # The second Hermes home comes late, once the first one has already matched.
+  cat > "$test_root/isolated-bin-codex-only/cygpath" <<'EOF'
+#!/bin/bash
+[[ "$2" != late-home ]] || sleep 0.5
+printf '%s\n' "$2"
+EOF
+  chmod +x "$test_root/isolated-bin-codex-only/cygpath"
+
+  trap '' PIPE
+  run env -u AGENT_READY_SETUP_ACTIVE_PROVIDER HERMES_HOME="$hermes_home" LOCALAPPDATA=late-home PATH="$isolated_path" \
+    bash -c '"$@"; sleep 1' _ bash "$skill_dir/scripts/resolve-provider.sh" --skill-dir "$hermes_home/skills/agent-ready-setup"
+
+  [ "$status" -eq 0 ]
+  [ "$output" = "codex" ]
+}
+
+# bats test_tags=area:cli
 @test "resolve-provider asks for a choice when a Hermes installation sees both provider CLIs" {
   hermes_home="$test_root/hermes-home"
   hermes_skill_dir="$hermes_home/skills/agent-ready-setup"

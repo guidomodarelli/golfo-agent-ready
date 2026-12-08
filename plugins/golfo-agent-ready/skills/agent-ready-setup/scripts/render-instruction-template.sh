@@ -387,9 +387,10 @@ rule_path_is_current() {
   local candidate_path="$1"
   local relative_path
 
+  # The whole list first, so that returning at the match does not leave its writer with a broken pipe.
   while IFS= read -r relative_path; do
     [[ ".agents/rules/$relative_path" == "$candidate_path" ]] && return 0
-  done < <(list_all_rule_paths)
+  done <<< "$(list_all_rule_paths)"
   return 1
 }
 
