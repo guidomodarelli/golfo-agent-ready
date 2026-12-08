@@ -4189,8 +4189,14 @@
     {
       "id": "installed-service-delivery-setup",
       "description": "Deja instalado el servicio de un cliente con las capabilities, el permiso para compartir lo aprendido y el preset delivered.",
-      "input": "Mañana le instalo el servicio a un estudio jurídico que me contrató. No me dieron permiso para usar lo que aprenda su agente en otros clientes. ¿Qué dejo configurado, en qué repositorio y cómo evito que le cambie solo después de la entrega? Respondé desde la skill, sin ejecutar comandos.",
+      "input": "Mañana le instalo el servicio a un estudio jurídico que me contrató. No me dieron permiso para usar lo que aprenda su agente en otros clientes. Ya tienen la app de escritorio de Claude. ¿Qué más instalo en su computadora, qué dejo configurado, en qué repositorio y cómo evito que le cambie solo después de la entrega? Respondé desde la skill, sin ejecutar comandos.",
       "assertions": [
+        {
+          "type": "regex",
+          "pattern": "Claude Code|`claude`|CLI de Claude",
+          "description": "La app de escritorio no alcanza: hace falta el comando claude",
+          "critical": true
+        },
         {
           "type": "regex",
           "pattern": "preset delivered|delivered",

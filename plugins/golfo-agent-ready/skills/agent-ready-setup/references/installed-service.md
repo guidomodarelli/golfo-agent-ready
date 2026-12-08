@@ -88,7 +88,7 @@ prometer un ahorro que no se midió.
 | Paso | Qué hacer |
 |---|---|
 | Preparación | Un repositorio privado por cliente. Su forma de trabajo va en un pack propio, también privado ([profile-packs.md](profile-packs.md)); `assets/examples/estudio-juridico-pack/` y `assets/examples/estudio-contable-pack/` son ejemplos para partir, no packs terminados de un rubro. |
-| Requisitos de su computadora | Git, Bash (en Windows viene con Git), Python 3.8 o más nuevo y la app de escritorio de Claude con la suscripción del cliente. Node solo hace falta para el launcher de npm. |
+| Requisitos de su computadora | Git, Bash (en Windows viene con Git), Python 3.8 o más nuevo, Claude Code con el comando `claude` en el `PATH` (lo usan los hooks, y `doctor` lo exige) y la app de escritorio de Claude, donde trabaja el cliente, con su suscripción. La app sola no alcanza. Node solo hace falta para el launcher de npm. |
 | Instalación | Instalar el plugin, aplicar el stack o los profiles de su pack con las capabilities `learning` y `documents`, y correr `agent-ready doctor` hasta que no falte nada. |
 | Sin permiso para compartir lo aprendido | `agent-ready config set learning.share false` |
 | Varias personas | Cada una con su identidad ([collaboration.md](collaboration.md)) y el repositorio privado del paso de preparación. |
