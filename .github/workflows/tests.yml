@@ -146,12 +146,13 @@ jobs:
         # 45-minute limit of the job: no test takes more than a few minutes, even on a slow Windows runner.
         env:
           BATS_TEST_TIMEOUT: "600"
+        # A failed test prints what its last `run` wrote: a failure that does not repeat has no other evidence.
         # scripts/run-bats.sh starts bats by its /d/ path: through the pnpm shim, bats pays a process per
         # command of its own library in Git Bash.
         run: |
           bash --version | head -n 1
           python3 --version
-          LC_ALL=C.UTF-8 bash "$GITHUB_WORKSPACE/scripts/run-bats.sh" --timing --workers auto --shard ${{ matrix.shard }} *.bats
+          LC_ALL=C.UTF-8 bash "$GITHUB_WORKSPACE/scripts/run-bats.sh" --timing --print-output-on-failure --workers auto --shard ${{ matrix.shard }} *.bats
 
   browser:
     name: Browser registration
