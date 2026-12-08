@@ -244,7 +244,8 @@ y su sección de `AGENTS.md`. Un repo sin código usa el mismo mecanismo: `asset
 publica un stack de dominio que se detecta por carpetas (`actas/**`) y una capability con rules y una
 skill para redactar actas, sin `software-development`. `assets/examples/estudio-contable-pack/` suma
 subagentes con `access` y `model-tier` y un roster que reparte la revisión de un cierre con la capability
-`orchestration`.
+`orchestration`. Para venderle esto a un profesional que no programa, o preparar la llamada, la propuesta o la
+instalación, leer [references/installed-service.md](references/installed-service.md).
 Leer [references/profile-packs.md](references/profile-packs.md)
 para declarar una fuente, explicar una colisión o un `Evaluation incomplete`;
 `assets/examples/acme-profile-pack/` es un pack mínimo. Para publicar un pack con CLIs, servidores MCP o
