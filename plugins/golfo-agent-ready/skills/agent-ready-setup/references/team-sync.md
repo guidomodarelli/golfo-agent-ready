@@ -22,12 +22,36 @@ Solo en el preset `business`. En `software` no hace nada, porque lo aprendido vi
    y la próxima corrida lo vuelve a intentar.
 4. **Promueve a equipo** lo que varias personas enseñaron igual como rule personal y lo commitea
    ([collaboration.md](collaboration.md#promoción-a-equipo)).
-5. **Sube** la rama. Si el remoto la rechaza porque otro subió antes, vuelve a traer e integrar, hasta
+5. **Comprueba que el remoto sea privado** (sección «Repositorio privado») y **sube** la rama. Si el remoto la rechaza porque otro subió antes, vuelve a traer e integrar, hasta
    `sync.pushRetries` veces (3). **Nunca hace force push.**
 
 Sin red, los commits quedan locales y salen con la primera corrida que llega al remoto. Git nunca pide
 credenciales en una corrida (`GIT_TERMINAL_PROMPT=0`): sin credenciales es un error del remoto, que
 `status` muestra.
+
+## Repositorio privado
+
+Lo aprendido y los documentos pueden nombrar a los clientes de la oficina. Por eso el sync solo sube a un
+repositorio que nadie puede leer sin una cuenta (`sync.visibility: private`, el default).
+
+- **Cómo lo comprueba.** Antes de cada push lista el remoto por HTTPS sin credenciales, como lo haría
+  cualquier visitante. Sirve para GitHub, GitLab, Bitbucket o un servidor propio. Una carpeta de la máquina
+  o de la red no se consulta: cuenta como privada.
+- **Si es público** (`public-remote`), no sube nada. Lo de los demás sigue llegando y los commits esperan en
+  la máquina hasta que el repositorio sea privado. Lo que ya estaba en el remoto lo pudo leer cualquiera:
+  avisarlo y revisarlo.
+- **Si no lo pudo comprobar** (`unknown-visibility`), tampoco sube, y la próxima corrida vuelve a probar. Un
+  servidor propio al que se llega por SSH da este resultado si no atiende por HTTPS o si publica el
+  repositorio en otra dirección: usar su URL HTTPS como remoto, si tiene una.
+- **Crear el repositorio:** siempre privado, por ejemplo con `gh repo create <cuenta>/<nombre> --private`.
+- **`sync.visibility: any`** apaga el control. Solo si la persona responsable de los documentos lo decide,
+  sabiendo que en un repositorio público cualquiera los puede leer, o si el servidor solo atiende por SSH y
+  la oficina ya comprobó que no es público.
+  Nunca ponerlo para destrabar un `public-remote`: lo que corresponde es hacer privado el repositorio.
+
+Privado no quiere decir que los documentos no salen de la oficina: quedan guardados en el servicio que aloja
+el repositorio, y los lee quien tenga acceso a él. Avisarlo y pedir el acuerdo de la oficina antes de
+sincronizar documentos de clientes. Para compartir solo lo aprendido, `sync.scope: knowledge`.
 
 ## Cuándo corre
 
@@ -55,9 +79,11 @@ lo muestra en la línea `Sync:`.
 | `offline` | no llegó al remoto; dice cuántos commits esperan | nada: sale solo con la próxima corrida con red |
 | `no-remote`, `detached`, `busy`, `running` | sin remoto, sin rama, con un merge o rebase a mano en curso o el registro del aprendizaje tomado, u otra corrida | configurar el remoto o terminar lo que está en curso |
 | `conflict` | la misma parte cambió en dos máquinas; el merge se abortó | la próxima sesión lo explica y la persona decide (sección «Conflictos») |
+| `public-remote` | cualquiera puede leer el remoto; no subió nada | hacer privado el repositorio |
+| `unknown-visibility` | no pudo comprobar que el remoto sea privado; no subió nada | nada si fue la red; si se repite, leer «Repositorio privado» |
 | `blocked`, `push-failed` | Git no pudo commitear, integrar (un cambio sin commitear choca con lo que viene) o subir | leer el mensaje: credenciales vencidas, permisos o un archivo modificado a mano |
 
-`agent-ready sync` sale con 1 en `conflict`, `blocked` y `push-failed`, y con 0 en el resto.
+`agent-ready sync` sale con 1 en `conflict`, `blocked`, `push-failed` y `public-remote`, y con 0 en el resto.
 
 ## Apagarlo
 
@@ -76,7 +102,7 @@ sync no hace commits, fetch ni push, y ningún disparador lo corre. Las claves e
     sigue teniendo los suyos: el próximo sync los ve como trabajo sin subir y puede marcar un conflicto
     con lo que otro cambió después.
 - **`agent-ready doctor`** revisa, en el preset `business`, que el remoto exista y acepte las
-  credenciales de Git de esta máquina (`git ls-remote`; con `--offline` no lo contacta). También avisa los
+  credenciales de Git de esta máquina (`git ls-remote`; con `--offline` no lo contacta), y que sea privado. También avisa los
   commits que esperan salir y los conflictos que esperan a una persona, con sus ids.
 
 ## Documentos
