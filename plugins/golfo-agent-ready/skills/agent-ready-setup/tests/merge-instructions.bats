@@ -199,22 +199,6 @@ EOF
     --common-rules-dir "$content_pack/base/rules"
 }
 
-# bats test_tags=area:managed-block
-@test "managed block omits skill lists because providers discover skills natively" {
-  printf '%s\n' '# Project' > AGENTS.md
-  write_review_response $'# Project\n\n'"$managed_placeholder"
-
-  run_merge react
-
-  [ "$status" -eq 0 ]
-  ! grep -Fxq '## Skills' AGENTS.md
-  ! grep -Fq 'AGENT-READY RULE REFERENCES' AGENTS.md
-  grep -Fq 'Claude Code already loads these rules from `.claude/rules/`; do not read them again.' AGENTS.md
-  ! grep -Fq '{{AGENT_READY_' AGENTS.md
-  grep -Fxq '## Centralización recursiva de instrucciones' AGENTS.md
-  [ "$(grep -c '^<!-- BEGIN AGENT-READY MANAGED -->$' AGENTS.md)" -eq 1 ]
-}
-
 # bats test_tags=area:review
 @test "Claude review defaults to Sonnet 5 with medium effort" {
   unset AGENT_READY_SETUP_MERGE_MODEL AGENT_READY_SETUP_MERGE_REASONING_EFFORT

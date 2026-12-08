@@ -170,11 +170,12 @@ PY
 }
 
 @test "a script that outlives its timeout is stopped" {
-  publish_pack 'sleep 30; echo late >> ran-install' 'echo post-apply >> ran-post-apply' 1
+  # An apply alone takes over 20 seconds on a busy Windows runner: the script lasts much longer than that.
+  publish_pack 'sleep 300; echo late >> ran-install' 'echo post-apply >> ran-post-apply' 1
   run_cli trust add acme
   started=$SECONDS
   run_cli apply
-  [ $((SECONDS - started)) -lt 25 ]
+  [ $((SECONDS - started)) -lt 120 ]
   [[ "$stderr" == *"install acme/scripts/install.sh: did not finish in 1 seconds and was stopped"* ]]
   sleep 1
   [ ! -e ran-install ]
