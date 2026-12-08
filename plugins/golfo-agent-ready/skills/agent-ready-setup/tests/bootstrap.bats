@@ -2600,6 +2600,67 @@ EOF
 }
 
 # bats test_tags=area:sync-hook
+@test "bootstrap creates new managed assets through atomic rename" {
+  mv_log="$test_root/mv.log"
+  cat > "$fake_bin/mv" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> "$MV_LOG"
+exec /bin/mv "$@"
+EOF
+  chmod +x "$fake_bin/mv"
+
+  MV_LOG="$mv_log" run env PATH="$fake_bin:$PATH" bash "$skill_dir/scripts/bootstrap.sh" \
+    --stack react --skill-dir "$skill_dir" --provider claude
+
+  [ "$status" -eq 0 ]
+  grep -Eq 'agent-ready-sync\.[^ ]+ \.agents/hooks/sync-marketplace\.sh$' "$mv_log"
+}
+
+# bats test_tags=area:sync-hook
+@test "sync hook creates new managed assets through atomic rename" {
+  source_dir="$test_root/agent-ready-setup"
+  mv_log="$test_root/mv.log"
+  mkdir -p \
+    "$source_dir/assets/common/hooks" \
+    "$source_dir/assets/codex" \
+    "$source_dir/scripts"
+  write_minimal_content_pack
+  touch "$source_dir/SKILL.md"
+  printf '%s\n' '#!/bin/bash' > "$source_dir/scripts/normalize-instructions.sh"
+  printf '%s\n' '#!/bin/bash' > "$source_dir/scripts/apply-managed-block.sh"
+  cp "$skill_dir/assets/common/hooks/sync-marketplace.sh" \
+    "$source_dir/assets/common/hooks/sync-marketplace.sh"
+  cp "$skill_dir/assets/common/hooks/agent-ready-skill-source.sh" "$source_dir/assets/common/hooks/"
+  # The engine reads rule files with the format the hooks share.
+  cp "$skill_dir/assets/common/hooks/rule-format.py" "$source_dir/assets/common/hooks/"
+  cp "$skill_dir/scripts/asset-sync-common.sh" "$source_dir/scripts/asset-sync-common.sh"
+  # Minimal sources still need the configuration schemas and the state helper the hook resolves.
+  cp "$skill_dir/scripts/agent-ready-state.py" "$source_dir/scripts/agent-ready-state.py"
+  cp "$skill_dir/scripts/"agent_ready_*.py "$source_dir/scripts/"
+  cp -R "$skill_dir/assets/config" "$source_dir/assets/config"
+  # The subagents of the content declare access and model-tier, rendered from its agentMetadata.
+  cp "$skill_dir/assets/providers.json" "$source_dir/assets/providers.json"
+  cp "$skill_dir/scripts/merge-managed-settings.py" "$source_dir/scripts/merge-managed-settings.py"
+  # The go stack publishes a rule, so the sync renders its Claude view.
+  cp "$skill_dir/scripts/render-instruction-template.sh" "$source_dir/scripts/render-instruction-template.sh"
+  printf '%s\n' '{"settings":"updated"}' > "$source_dir/assets/common/settings.json"
+  printf '%s\n' '{"hooks":"updated"}' > "$source_dir/assets/codex/hooks.json"
+  cat > "$fake_bin/mv" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$*" >> "$MV_LOG"
+exec /bin/mv "$@"
+EOF
+  chmod +x "$fake_bin/mv"
+
+  AGENT_READY_SETUP_SKILL_DIR="$source_dir" MV_LOG="$mv_log" PATH="$fake_bin:$PATH" \
+    run bash "$skill_dir/assets/common/hooks/sync-marketplace.sh" \
+      --provider claude --stack go
+
+  [ "$status" -eq 0 ]
+  grep -Eq 'agent-ready-sync\.[^ ]+ \.agents/hooks/sync-marketplace\.sh$' "$mv_log"
+}
+
+# bats test_tags=area:sync-hook
 @test "sync hook replaces its own running file atomically" {
   source_dir="$test_root/agent-ready-setup"
   mkdir -p .agents/hooks
