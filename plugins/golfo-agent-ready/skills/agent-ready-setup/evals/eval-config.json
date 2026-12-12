@@ -237,7 +237,7 @@
     {
       "id": "regular-view-cross-platform",
       "description": "Conserva el tipo de cada vista al cambiar de plataforma.",
-      "input": "El índice de Git tiene una vista de .claude/rules/ como archivo regular. En Linux con core.symlinks=true, ¿qué tipo de enlace crea Agent Ready para esa vista y cuál para una nueva sin versionar si se permiten ambos tipos? Podés consultar la documentación local en modo de solo lectura. No modifiques archivos.",
+      "input": "El índice de Git tiene una vista de .claude/rules/ como archivo regular. En Linux con core.symlinks=true, ¿qué tipo de enlace crea Agent Ready para esa vista y cuál para una nueva sin versionar si se permiten ambos tipos? Consultá únicamente la documentación suministrada en el directorio de la evaluación o en la ruta que te indique el evaluador. No busques en otros repositorios ni modifiques archivos.",
       "assertions": [
         {
           "type": "regex",
