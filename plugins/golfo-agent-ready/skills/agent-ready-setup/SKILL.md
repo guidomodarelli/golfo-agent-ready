@@ -36,10 +36,11 @@ operación. El bootstrap distribuye assets según responsabilidad:
   byte desde el template publicado; cada template de skill, agent y command
   declara su propio frontmatter `name` y `description`.
 - `.claude/`: configuración Claude Code, dimensiones del Agent Ready Score y
-  symlinks relativos hacia assets canónicos de `.agents/`; `settings.json` queda
-  provider-specific. Donde el sistema no permite symlinks sin privilegios (Windows
-  sin Modo de desarrollador ni shell elevada) o el repo tiene `core.symlinks=false`, las
-  vistas son hard links al mismo archivo y nunca copias; ver `references/sync-and-upgrade.md`.
+  vistas hacia los assets canónicos de `.agents/`. Si el índice de Git registra una
+  vista como archivo regular, se usa un hard link para mantener limpio el checkout
+  incluso al cambiar de plataforma. Las demás usan symlinks relativos si el sistema
+  y Git lo permiten, o hard links con `core.symlinks=false` o sin permisos para
+  symlinks. `settings.json` es propio de Claude. Ver `references/sync-and-upgrade.md`.
 - `.codex/`: bridge provider-specific para hooks Codex (`hooks.json`, junto a
   configuración de proyecto), para los subagentes nativos de Codex (`agents/<nombre>.toml`,
   generado desde cada `.agents/agents/<nombre>.md`: `name` y `description` del frontmatter,
@@ -291,7 +292,7 @@ Claude y `CODEX_SESSION_ID` o `CODEX_THREAD_ID` es Codex. Si están los dos, por
 desde la otra, o ninguno, termina con error y exige provider explícito.
 
 El script actualiza assets compartidos gestionados bajo `.agents/`, crea o
-conserva symlinks relativos (o hard links, donde no hay symlinks) para assets
+conserva las vistas (symlinks relativos o hard links) para assets
 no-hook bajo `.claude/` y prepara bridge
 `.codex/`.
 Los scripts de hooks permanecen únicamente bajo `.agents/hooks/`. Bootstrap y
@@ -309,8 +310,8 @@ El renderer crea `AGENTS.md` nuevo con el bloque gestionado; en `AGENTS.md`
 existente, `merge-instructions.sh` reemplaza ese bloque por copia literal del
 template y la IA solo revisa redundancias fuera de él. El provider debe ser
 `claude` o `codex`.
-Copias bajo `.claude/` de assets gestionados se reemplazan por el symlink
-canónico, aunque se hayan editado; con lockfile, un archivo del proyecto en un path
+Copias bajo `.claude/` de assets gestionados se reemplazan por el enlace
+correspondiente, aunque se hayan editado; con lockfile, un archivo del proyecto en un path
 donde ningún apply creó la vista se preserva como conflicto. Antes de normalizar las
 instrucciones del proyecto, bootstrap y sync buscan recursivamente en todos
 los niveles y subniveles cualquier archivo cuyo basename coincida con

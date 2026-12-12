@@ -249,7 +249,8 @@ seleccionado declara `tools: ["browser"]`; `tools.enabled: false` (o
 
 - Los skills, subagentes y comandos de un profile que suma un workspace valen para todo el repositorio:
   los providers no los acotan por carpeta («Workspaces», en [profiles.md](profiles.md)).
-- En Windows sin symlinks, o con `core.symlinks=false`, las vistas son hard links y
+- Las vistas que Git registra como archivos regulares y las de entornos sin symlinks
+  o con `core.symlinks=false` usan hard links. El hook
   `relink-hard-link-views.sh` las reenlaza en cada prompt y en cada escritura del
   índice, para recuperar las que git separa cuando recrea el asset. Sin historial
   por vista no distingue ese caso de una edición guardada como archivo nuevo en la
