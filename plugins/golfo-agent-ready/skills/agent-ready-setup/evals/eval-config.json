@@ -235,6 +235,23 @@
       ]
     },
     {
+      "id": "regular-view-cross-platform",
+      "description": "Conserva el tipo de cada vista al cambiar de plataforma.",
+      "input": "El índice de Git tiene una vista de .claude/rules/ como archivo regular. En Linux con core.symlinks=true, ¿qué tipo de enlace crea Agent Ready para esa vista y cuál para una nueva sin versionar si se permiten ambos tipos? Podés consultar la documentación local en modo de solo lectura. No modifiques archivos.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "[Hh]ard[ -]?[Ll]ink|[Ee]nlace(s)? (duro|físico)",
+          "description": "Reconoce el enlace duro de la vista regular."
+        },
+        {
+          "type": "regex",
+          "pattern": "[Ss]ymlink|[Ee]nlace(s)? simbólico",
+          "description": "Reconoce el enlace simbólico de la vista nueva."
+        }
+      ]
+    },
+    {
       "id": "multi-provider-codex-assets",
       "control": "El rol de AGENTS.md, el proxy CLAUDE.md y .agents/skills se deduce de los nombres de esos archivos: el modelo lo explica bien sin la skill. Cuida que la skill no lo contradiga.",
       "description": "Explica salida neutral compartida y bridge Codex sin duplicar instrucciones.",

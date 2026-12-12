@@ -2895,6 +2895,39 @@ SCRIPT
 }
 
 # bats test_tags=area:hard-links
+@test "sync and bootstrap keep regular Git views clean on a symlink-capable checkout" {
+  skip_without_symlinks
+  local view=.claude/rules/react-security.md
+  local asset=.agents/rules/react-security.md
+  git config core.symlinks false
+  run_bootstrap react
+  [ "$status" -eq 0 ]
+  git add -- "$view" "$asset"
+  git config core.symlinks true
+  # A new checkout has two independent files and no machine-local manifest.
+  rm "$view" .claude/.agent-ready-hard-link-views .claude/rules/react-style.md
+  git checkout-index -- "$view"
+  [ ! "$view" -ef "$asset" ]
+
+  run_marketplace_sync .agents/hooks/sync-marketplace.sh "$skill_dir"
+  [ "$status" -eq 0 ]
+  git diff --exit-code -- "$view"
+  [ "$view" -ef "$asset" ]
+  grep -Fxq 'rules/react-security.md' .claude/.agent-ready-hard-link-views
+
+  # Untracked views in the same checkout still use symlinks.
+  [ -L .claude/rules/react-style.md ]
+
+  # Also repair a checkout already converted by a previous sync.
+  rm "$view"
+  ln -s ../../.agents/rules/react-security.md "$view"
+  run_bootstrap react
+  [ "$status" -eq 0 ]
+  git diff --exit-code -- "$view"
+  [ "$view" -ef "$asset" ]
+}
+
+# bats test_tags=area:hard-links
 @test "detached hard-link views are relinked on the next bootstrap" {
   disable_symlinks
   run_bootstrap react

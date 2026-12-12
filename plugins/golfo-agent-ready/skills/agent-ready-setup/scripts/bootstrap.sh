@@ -645,7 +645,7 @@ printf 'Providers: Claude Code + Codex-compatible shared tree\n'
 # Hard-link views are committed as whole files: every rule and skill of .agents/ reaches the repository
 # twice. Symlinks are a few bytes each, so the report says how to get them.
 if [[ -s "$(hard_link_views_manifest)" ]]; then
-  printf 'Vistas de .claude: copias por hard link, porque esta máquina no crea symlinks; en Git duplican cada rule y skill de .agents/. Con symlinks (en Windows, el modo desarrollador y git config core.symlinks true) cada vista pesa unos bytes.\n'
+  printf 'Vistas de .claude: copias por hard link, para conservar archivos regulares en Git o porque el entorno no permite symlinks. Para vistas nuevas en Windows, los symlinks requieren el modo desarrollador y git config core.symlinks true.\n'
 fi
 # Stable line the agent reads to run follow-up scripts from the resolved source: the engine, which
 # composes the content of the lock again (resolve_content_skill_directory in stack-directory.sh).

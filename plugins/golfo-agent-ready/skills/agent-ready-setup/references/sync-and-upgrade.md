@@ -100,6 +100,10 @@ La proyección automática de assets:
   template, así nunca modifica el destino del link. Con lockfile, un symlink en un
   path que ningún apply escribió es un conflicto.
 - Elimina symlinks administrados stale bajo `.claude/`.
+- Si Git registra la vista como archivo regular, el sync y el bootstrap la reenlazan
+  con un hard link al asset, incluso si un sync anterior la convirtió en symlink.
+  Así se conserva el tipo de archivo por ruta al cambiar de plataforma. La vista
+  se registra en `.claude/.agent-ready-hard-link-views` como las demás vistas por hard link.
 - Sin privilegio para crear symlinks (Windows sin Modo de desarrollador ni shell
   elevada), o en un repo con `core.symlinks=false` (el default de Git para Windows), crea
   cada vista como hard link al asset de `.agents/`, nunca como copia, y la registra en

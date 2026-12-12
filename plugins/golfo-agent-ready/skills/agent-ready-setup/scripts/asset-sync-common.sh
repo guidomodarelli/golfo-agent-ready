@@ -285,7 +285,7 @@ forget_hard_link_view() {
 
 # True when path already is the managed view of the shared asset: a symlink with the
 # expected relative target, or the same file as the asset through a hard link.
-is_current_claude_view() {
+is_managed_claude_view() {
   local path="$1"
   local target="$2"
   local source="$3"
@@ -295,6 +295,31 @@ is_current_claude_view() {
     return
   fi
   [[ -n "$source" && -f "$path" && -f "$source" && ! -L "$source" && "$path" -ef "$source" ]]
+}
+
+# Git records hard links as regular files. A fresh checkout loses the shared inode,
+# but switching those paths to symlinks would dirty the checkout. Read stage 0 once
+# per projection, including paths with spaces, without requiring Bash 4 maps.
+git_tracks_regular_view() {
+  local entry path
+  if [[ -z "${REGULAR_CLAUDE_VIEWS_LOADED:-}" ]]; then
+    REGULAR_CLAUDE_VIEWS=()
+    while IFS= read -r -d '' entry; do
+      case "$entry" in
+        100644\ *\ 0$'\t'*|100755\ *\ 0$'\t'*) REGULAR_CLAUDE_VIEWS+=("${entry#*$'\t'}") ;;
+      esac
+    done < <(git ls-files --stage -z -- "$CLAUDE_DIR/" 2>/dev/null)
+    REGULAR_CLAUDE_VIEWS_LOADED=1
+  fi
+  for path in "${REGULAR_CLAUDE_VIEWS[@]:-}"; do
+    [[ "$path" != "$1" ]] || return 0
+  done
+  return 1
+}
+
+# A managed symlink may still need repair after a sync on another platform.
+is_current_claude_view() {
+  is_managed_claude_view "$@" && { [[ ! -L "$1" ]] || ! git_tracks_regular_view "$1"; }
 }
 
 # True when the git of this repository writes symlinks out as plain files (core.symlinks=false,
@@ -317,7 +342,7 @@ create_claude_view_link() {
   local link_path="$3"
   local relative="${4:-}"
 
-  if ! git_checks_out_symlinks_as_files &&
+  if ! git_checks_out_symlinks_as_files && ! git_tracks_regular_view "$CLAUDE_DIR/$relative" &&
     MSYS="${MSYS:+$MSYS }winsymlinks:nativestrict" ln -s -- "$target" "$link_path" 2>/dev/null &&
     [[ -L "$link_path" ]]; then
     return 0
@@ -667,7 +692,7 @@ PY
       # checkout with core.symlinks=false wrote as a file holding its target, is ours to relink.
       view_target="$(relative_shared_target "$relative_path")"
       if [[ -e "$view_path" || -L "$view_path" ]] &&
-        ! is_current_claude_view "$view_path" "$view_target" "$skill_file" &&
+        ! is_managed_claude_view "$view_path" "$view_target" "$skill_file" &&
         ! { [[ -f "$view_path" && ! -L "$view_path" ]] &&
           { cmp -s -- "$view_path" "$skill_file" || [[ "$(cat -- "$view_path")" == "$view_target" ]]; }; }; then
         record_conflict "$view_path is a Claude skill of its own with the name of project skill $skill_name; preserved"
