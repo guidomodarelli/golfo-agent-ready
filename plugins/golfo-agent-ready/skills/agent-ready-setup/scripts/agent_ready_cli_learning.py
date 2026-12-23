@@ -8,6 +8,7 @@ registry. None of them prints the quotes of the user, which stay in .agents/lear
 import datetime
 import os
 import sys
+import traceback
 
 import agent_ready_learning as learning
 import agent_ready_learning_apply as learning_apply
@@ -19,6 +20,7 @@ import agent_ready_learning_schedule as learning_schedule
 import agent_ready_learning_session_review as session_review
 import agent_ready_learning_share as learning_share
 import agent_ready_rules
+import agent_ready_cli_sync as team_sync_commands
 from agent_ready_cli_common import EXIT_OK, SCRIPT_DIRECTORY, find_repository_root
 from agent_ready_common import StateError, serialize_json, write_text_atomically
 from agent_ready_config import resolve_configuration
@@ -354,6 +356,22 @@ def command_learn_summary(arguments):
             sys.stdout.write(f"    {item['id']}  {item['statement']}\n")
         if len(waiting) > SUMMARY_CANDIDATES:
             sys.stdout.write(f"    and {len(waiting) - SUMMARY_CANDIDATES} more (agent-ready learn list --status candidate)\n")
+    return EXIT_OK
+
+
+def command_learn_session_start(arguments):
+    """What the hook of learning needs when a session starts, in one process: the summary, what two people changed in
+    two ways for the agent to explain, and then, in the background, what the others learned.
+
+    A step that fails does not stop the next ones: a session never fails for this."""
+    project_root = find_repository_root(arguments.project)
+    for step in (lambda: command_learn_summary(arguments),
+                 lambda: team_sync_commands.command_conflicts(project_root, False),
+                 lambda: team_sync_commands.start_in_background(project_root)):
+        try:
+            step()
+        except Exception:  # The reason goes to stderr, which the hook discards.
+            traceback.print_exc()
     return EXIT_OK
 
 
@@ -769,6 +787,9 @@ def register(subparsers, new_subparser):
     summary_action = new_subparser(
         actions, "summary", "What was learned lately and what waits, in a few lines for the start of a session.",
         "  agent-ready learn summary", command_learn_summary)
+    new_subparser(
+        actions, "session-start", "What the hook of learning prints and starts when a session begins.",
+        "  agent-ready learn session-start", command_learn_session_start)
     sweep_action = new_subparser(
         actions, "sweep", "Close the idle episodes and review the messages of the user of the closed ones.",
         "  agent-ready learn sweep\n  agent-ready learn sweep --registered", command_learn_sweep)

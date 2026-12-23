@@ -15,6 +15,7 @@ from agent_ready_common import (
     LOCAL_NOT_A_FILE,
     IncompleteEvaluationError,
     ProfileError,
+    StateError,
     find_repository_root,
     read_json_file,
     serialize_json,
@@ -95,6 +96,7 @@ from agent_ready_state_contract import (
     DETECTION_UNRESOLVED_STATUS,
     DRIFT_STATUS,
     INCOMPLETE_EVALUATION_STATUS,
+    PROFILE_ERROR_STATUS,
     SELECTION_DETECTION,
     SOURCE_MODE_SYNC,
 )
@@ -135,6 +137,20 @@ def command_resolve(arguments):
     write_line(f"stack_dir\t{stack_dir}")
     write_line(f"tools\t{','.join(resolved_tools(catalog, selected))}")
     return 0
+
+
+def report_engine_error(caught_error):
+    """Print an error of the engine in one line. Returns its exit status, or None when it is not one of the engine."""
+    if isinstance(caught_error, IncompleteEvaluationError):
+        sys.stderr.write(f"Evaluation incomplete: {caught_error}\n")
+        return INCOMPLETE_EVALUATION_STATUS
+    if isinstance(caught_error, ProfileError):
+        sys.stderr.write(f"ERROR: agent-ready profiles: {caught_error}\n")
+        return PROFILE_ERROR_STATUS
+    if isinstance(caught_error, StateError):
+        sys.stderr.write(f"ERROR: agent-ready state: {caught_error}\n")
+        return 1
+    return None
 
 
 def automatic_sources(configuration):

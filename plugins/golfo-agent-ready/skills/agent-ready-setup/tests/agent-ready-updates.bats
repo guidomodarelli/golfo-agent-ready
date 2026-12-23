@@ -1154,3 +1154,56 @@ EOF
   [[ "$(jq -r '.hookSpecificOutput.additionalContext' <<< "$output")" == *"needs Python 3.13 or newer"* ]]
   [ "$(git status --porcelain)" = "?? package.json" ]
 }
+
+# The update runs detached: the file is the evidence that it got to write.
+wait_for_text() {
+  local attempt
+  for attempt in $(seq 1 300); do
+    grep -Fq "$2" "$1" && return 0
+    sleep 0.2
+  done
+  echo "$1 never got: $2" >&2
+  return 1
+}
+
+@test "a step of the session start that fails takes neither the next ones nor the update with it" {
+  copy_skill
+  run_bootstrap --stack node
+  [ "$status" -eq 0 ]
+  release_new_golfo_version
+  run_session_start
+  wait_for_background_update
+  # The reviews go before the report of the last update.
+  cat >> "$source_copy/scripts/agent_ready_review_refresh.py" <<'PY'
+
+
+def command_refresh_reviews(arguments):
+    raise RuntimeError("broken reviews")
+PY
+  printf '\nAnother sentence.\n' >> "$content_dir/stacks/node/rules/node-testing.md"
+
+  run_session_start
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"broken reviews"* ]]
+  [[ "$output" == *"The last background update changed the repository: 1 updated"* ]]
+  wait_for_text .agents/rules/node-testing.md 'Another sentence'
+}
+
+@test "a hook newer than the installed engine still starts the update that brings the new engine" {
+  copy_skill
+  run_bootstrap --stack node
+  [ "$status" -eq 0 ]
+  # The engine of before this command: argparse rejects it.
+  sed -i.bak 's/add_parser("session-start"/add_parser("not-yet"/' "$source_copy/scripts/agent-ready-state.py"
+  release_new_golfo_version
+  run_session_start
+  [ "$status" -eq 0 ]
+  wait_for_text .agents/rules/node-testing.md 'A new sentence'
+
+  # The same hook never starts it where the updates are off.
+  write_manifest node '{"updates": {"enabled": false}}'
+  rm -rf "$XDG_CACHE_HOME/agent-ready-setup/updates"
+  run_session_start
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"the background update still runs"* ]]
+}

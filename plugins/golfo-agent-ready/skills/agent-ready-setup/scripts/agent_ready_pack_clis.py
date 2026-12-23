@@ -27,7 +27,6 @@ import sys
 import tarfile
 import tempfile
 import time
-import urllib.request
 import zipfile
 
 from agent_ready_common import acquire_directory_lock, is_link, sha256_of_text, write_text_if_changed
@@ -143,6 +142,9 @@ def sha256_of_bytes_file(path):
 
 def download(url, destination):
     """Save url to destination; https only, and never more than MAX_DOWNLOAD_BYTES."""
+    # Only a download needs it, and it costs every start of the engine.
+    import urllib.request
+
     request = urllib.request.Request(url, headers={"User-Agent": "agent-ready-setup"})
     try:
         with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response, open(destination, "wb") as output:

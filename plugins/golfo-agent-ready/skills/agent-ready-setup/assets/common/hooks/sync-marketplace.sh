@@ -41,8 +41,6 @@ readonly SHARED_DIR=".agents"
 readonly CLAUDE_DIR=".claude"
 readonly CODEX_DIR=".codex"
 readonly RUN_DETACHED_SCRIPT="scripts/run-detached.py"
-# content-source exits with this when the content pack of the repository is not on this machine yet.
-readonly CONTENT_PENDING_STATUS=7
 readonly MARKETPLACE_UPGRADE_INTERVAL_MINUTES=60
 readonly SYNC_LOCK_DIRECTORY="$SHARED_DIR/.agent-ready-assets.lock"
 # shellcheck disable=SC2034
@@ -309,6 +307,7 @@ if [[ -n "$stack_override" && ! "$stack_override" =~ ^[a-z0-9]+(-[a-z0-9]+)*(/[a
   exit 1
 fi
 
+remember_claude_marketplace_location
 if ! skill_dir="$(resolve_skill_dir)" && [[ "$defer_to_background" -eq 1 ]] && \
   [[ -z "${AGENT_READY_SETUP_SKILL_DIR:-}" ]] && ! is_marketplace_upgrade_unsupported; then
   # A machine without a source yet has no scripts to detach with: the only synchronous fetch.
@@ -350,66 +349,6 @@ fi
 cd -- "$project_root"
 
 state_script="$skill_dir/scripts/agent-ready-state.py"
-# Every layer is validated before anything else: an unknown key or an invalid value
-# could hide a pinned repository, so the sync stops without writing.
-if ! configuration="$(python3 "$state_script" config --project . --format tsv)"; then
-  printf 'WARNING: the Agent Ready configuration is not valid; nothing was synchronized.\n' >&2
-  exit 0
-fi
-updates_enabled=true
-update_mode=""
-auto_sources=""
-refresh_enabled=true
-tools_enabled=true
-while IFS=$'\t' read -r configuration_key configuration_value; do
-  configuration_value="${configuration_value%$'\r'}"
-  case "$configuration_key" in
-    updates.enabled) updates_enabled="$configuration_value" ;;
-    updates.mode) update_mode="$configuration_value" ;;
-    updates.refresh) refresh_enabled="$configuration_value" ;;
-    tools.enabled) tools_enabled="$configuration_value" ;;
-    auto_sources) auto_sources="$configuration_value" ;;
-  esac
-done <<< "$configuration"
-# The content (sources.golfo) is a content pack at a revision, composed with this engine
-# (agent_ready_content.py). Review mode and a session start that hands the sync to the background
-# only read the cache: the detached sync resolves refs and downloads.
-content_arguments=(content-source --project . --skill-dir "$skill_dir")
-if [[ "$review_mode" -eq 1 || "$defer_to_background" -eq 1 ]]; then
-  content_arguments+=(--offline --read-only)
-fi
-content_pending=0
-content_status=0
-content_skill_dir="$(python3 "$state_script" "${content_arguments[@]}")" || content_status=$?
-if [[ "$content_status" -eq "$CONTENT_PENDING_STATUS" && "$defer_to_background" -eq 1 ]]; then
-  # The content pack of this repository is not on this machine yet: nothing is reported from other
-  # content, and the detached sync below downloads it.
-  content_pending=1
-  content_skill_dir=""
-elif [[ "$content_status" -ne 0 ]]; then
-  printf 'WARNING: could not prepare the golfo content; nothing was synchronized.\n' >&2
-  exit 0
-fi
-if [[ -n "$content_skill_dir" ]]; then
-  skill_dir="$content_skill_dir"
-  state_script="$skill_dir/scripts/agent-ready-state.py"
-  # shellcheck disable=SC2034
-  ASSET_SYNC_SKILL_DIR="$skill_dir"
-fi
-
-# A pinned repository with a source in auto still syncs; its policy guards the rest.
-only_check=0
-if [[ "$update_mode" == pinned && -z "$auto_sources" && "$explicit_selection" -eq 0 ]]; then
-  only_check=1
-fi
-
-# Automated reviews read the rules committed in the checkout; synchronizing
-# would change the very context under review.
-if [[ "$review_mode" -eq 1 ]]; then
-  echo "[marketplace-sync] Review mode: Agent Ready assets are read from the checkout; nothing was synchronized."
-  python3 "$state_script" status --project . --skill-dir "$skill_dir" --brief || true
-  exit 0
-fi
 
 # Per-user state for background tasks; nothing machine-specific lands in the project.
 background_cache_directory="${XDG_CACHE_HOME:-$HOME/.cache}/agent-ready-setup"
@@ -438,68 +377,75 @@ start_background_task() {
   fi
 }
 
-if [[ "$content_pending" -eq 1 ]]; then
-  if [[ "$updates_enabled" != true ]]; then
-    echo "[marketplace-sync] The golfo content of this repository is not on this machine yet and automatic updates are off (updates.enabled: false); an apply downloads it."
-    exit 0
+# A session start reports and starts the background work in one process (agent_ready_session_start.py).
+if [[ "$defer_to_background" -eq 1 ]]; then
+  if ! python3 "$state_script" session-start --project . --skill-dir "$skill_dir" --hook "$hook_path" --provider "$provider" &&
+    python3 "$state_script" config --project . --format tsv 2>/dev/null | tr -d '\r' | grep -Fxq $'updates.enabled\ttrue'; then
+    # An engine older than this hook does not have that command: the update is what brings the one that does.
+    echo "[marketplace-sync] This session start could not finish; the background update still runs."
+    start_background_task "background-update-$(project_log_key)" \
+      python3 "$state_script" background-update --project . --skill-dir "$skill_dir" \
+      --hook "$hook_path" --provider "$provider"
   fi
-  echo "[marketplace-sync] The golfo content of this repository is not on this machine yet; the sync downloads it in the background."
-  start_background_task "background-update-$(project_log_key)" \
-    python3 "$state_script" background-update --project . --skill-dir "$skill_dir" \
-    --hook "$hook_path" --provider "$provider"
   exit 0
 fi
 
-# The session-start scripts of the packs run on every session start, whatever the update mode,
-# in the background and only as the last apply recorded them (agent_ready_pack_scripts.py).
-if [[ "$defer_to_background" -eq 1 && -f .agents/agent-ready.lock.json ]] &&
-  grep -q '"session-start"' .agents/agent-ready.lock.json; then
-  python3 "$state_script" pack-scripts --project . --skill-dir "$skill_dir" --previous-report || true
-  start_background_task "pack-scripts-$(project_log_key)" \
-    python3 "$state_script" pack-scripts --project . --skill-dir "$skill_dir"
+# Every layer is validated before anything else: an unknown key or an invalid value
+# could hide a pinned repository, so the sync stops without writing.
+if ! configuration="$(python3 "$state_script" config --project . --format tsv)"; then
+  printf 'WARNING: the Agent Ready configuration is not valid; nothing was synchronized.\n' >&2
+  exit 0
+fi
+update_mode=""
+auto_sources=""
+refresh_enabled=true
+tools_enabled=true
+while IFS=$'\t' read -r configuration_key configuration_value; do
+  configuration_value="${configuration_value%$'\r'}"
+  case "$configuration_key" in
+    updates.mode) update_mode="$configuration_value" ;;
+    updates.refresh) refresh_enabled="$configuration_value" ;;
+    tools.enabled) tools_enabled="$configuration_value" ;;
+    auto_sources) auto_sources="$configuration_value" ;;
+  esac
+done <<< "$configuration"
+# The content (sources.golfo) is a content pack at a revision, composed with this engine
+# (agent_ready_content.py). Review mode only reads the cache.
+content_arguments=(content-source --project . --skill-dir "$skill_dir")
+if [[ "$review_mode" -eq 1 ]]; then
+  content_arguments+=(--offline --read-only)
+fi
+if ! content_skill_dir="$(python3 "$state_script" "${content_arguments[@]}")"; then
+  printf 'WARNING: could not prepare the golfo content; nothing was synchronized.\n' >&2
+  exit 0
+fi
+if [[ -n "$content_skill_dir" ]]; then
+  skill_dir="$content_skill_dir"
+  state_script="$skill_dir/scripts/agent-ready-state.py"
+  # shellcheck disable=SC2034
+  ASSET_SYNC_SKILL_DIR="$skill_dir"
 fi
 
-# The conflicts known now (conflicts.sessionStart.enabled), whatever the update mode; the status of
-# a pinned repository below lists them already.
-if [[ "$defer_to_background" -eq 1 && ( "$only_check" -eq 0 || "$updates_enabled" != true ) ]]; then
-  python3 "$state_script" status --project . --skill-dir "$skill_dir" --conflicts-only session-start || true
+# A pinned repository with a source in auto still syncs; its policy guards the rest.
+only_check=0
+if [[ "$update_mode" == pinned && -z "$auto_sources" && "$explicit_selection" -eq 0 ]]; then
+  only_check=1
 fi
 
-# The AI reviews whose files changed since (conflicts.sessionStart.reviews), whatever the update mode: the
-# hook only counts them and says so, and the review runs detached, so the session never waits for the AI.
-if [[ "$defer_to_background" -eq 1 ]] &&
-  python3 "$state_script" refresh-reviews --project . --provider "$provider" --announce; then
-  start_background_task "refresh-reviews-$(project_log_key)" \
-    python3 "$state_script" refresh-reviews --project . --provider "$provider"
-fi
-
-# Only an explicit sync runs with automatic updates off.
-if [[ "$updates_enabled" != true && "$defer_to_background" -eq 1 ]]; then
-  echo "[marketplace-sync] Automatic updates are off (updates.enabled: false); nothing was checked or synchronized."
+# Automated reviews read the rules committed in the checkout; synchronizing
+# would change the very context under review.
+if [[ "$review_mode" -eq 1 ]]; then
+  echo "[marketplace-sync] Review mode: Agent Ready assets are read from the checkout; nothing was synchronized."
+  python3 "$state_script" status --project . --skill-dir "$skill_dir" --brief || true
   exit 0
 fi
 
-if [[ "$defer_to_background" -eq 0 && "$only_check" -eq 1 ]]; then
+if [[ "$only_check" -eq 1 ]]; then
   echo "[marketplace-sync] Repository pinned (updates.mode: pinned); checking without writing."
   if [[ "$refresh_enabled" == true ]]; then
     python3 "$state_script" fetch-sources --project . --skill-dir "$skill_dir" --refresh || true
   fi
   python3 "$state_script" status --project . --skill-dir "$skill_dir" --brief || true
-  exit 0
-fi
-
-if [[ "$defer_to_background" -eq 1 ]]; then
-  python3 "$state_script" update-report --project . || true
-  if [[ "$only_check" -eq 1 ]]; then
-    echo "[marketplace-sync] Repository pinned (updates.mode: pinned); checking without writing."
-    python3 "$state_script" status --project . --skill-dir "$skill_dir" --brief || true
-  fi
-  # A pinned repository with refresh off has nothing to do in the background.
-  if [[ "$only_check" -eq 0 || "$refresh_enabled" == true ]]; then
-    start_background_task "background-update-$(project_log_key)" \
-      python3 "$state_script" background-update --project . --skill-dir "$skill_dir" \
-      --hook "$hook_path" --provider "$provider"
-  fi
   exit 0
 fi
 

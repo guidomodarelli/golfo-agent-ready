@@ -10,7 +10,7 @@ actual writes (atomic replacements, Claude views, settings merges); it consults 
 ``plan`` emits so locally modified assets are preserved instead of overwritten.
 
 Subcommands: resolve, manifest, detect, fetch-sources, plan, finalize, status,
-check, background-update, refresh-reviews, update-report. Only fetch-sources and check use the
+check, session-start, background-update, refresh-reviews, update-report. Only fetch-sources and check use the
 network; plan and status read what the cache already has.
 """
 
@@ -30,12 +30,13 @@ agent_ready_runtime.start()
 import agent_ready_removal as removal  # noqa: E402
 from agent_ready_background import command_background_update, command_update_report  # noqa: E402
 from agent_ready_check import command_check, command_pack_conflicts  # noqa: E402
-from agent_ready_common import IncompleteEvaluationError, ProfileError, StateError  # noqa: E402
+from agent_ready_common import ProfileError, StateError  # noqa: E402
 from agent_ready_content import content_dir_of  # noqa: E402
 from agent_ready_layout import PROFILE_CATALOG_RELATIVE_PATH  # noqa: E402
 from agent_ready_options import SUPPORTED_PROVIDERS, UPDATE_MODES  # noqa: E402
 from agent_ready_profiles import load_profile_catalog  # noqa: E402
 from agent_ready_review_refresh import command_refresh_reviews  # noqa: E402
+from agent_ready_session_start import command_session_start  # noqa: E402
 from agent_ready_state_commands import (  # noqa: E402
     command_config,
     command_config_reference,
@@ -48,6 +49,7 @@ from agent_ready_state_commands import (  # noqa: E402
     command_resolve,
     command_status,
     command_trust,
+    report_engine_error,
 )
 from agent_ready_state_contract import (  # noqa: E402
     CONFLICTS_FORMAT,
@@ -178,6 +180,12 @@ def build_parser():
     pack_conflicts_parser.add_argument("--format", choices=("text", "json"), default="text", help="json is for scripts")
     pack_conflicts_parser.set_defaults(handler=command_pack_conflicts)
 
+    session_parser = subparsers.add_parser("session-start", help="what the sync hook reports and starts in a new session")
+    add_common(session_parser)
+    session_parser.add_argument("--hook", required=True, help="sync hook the background update runs")
+    session_parser.add_argument("--provider", required=True, choices=SUPPORTED_PROVIDERS)
+    session_parser.set_defaults(handler=command_session_start)
+
     background_parser = subparsers.add_parser("background-update", help="run the sync hook and record its result")
     add_common(background_parser)
     background_parser.add_argument("--hook", required=True, help="sync hook to run")
@@ -258,15 +266,8 @@ def main(argv=None):
             arguments.skill_dir = content_dir_of(arguments.project, arguments.skill_dir,
                                                  offline=bool(getattr(arguments, "offline", False)))
         return arguments.handler(arguments)
-    except IncompleteEvaluationError as caught_error:
-        sys.stderr.write(f"Evaluation incomplete: {caught_error}\n")
-        return INCOMPLETE_EVALUATION_STATUS
-    except ProfileError as caught_error:
-        sys.stderr.write(f"ERROR: agent-ready profiles: {caught_error}\n")
-        return PROFILE_ERROR_STATUS
-    except StateError as caught_error:
-        sys.stderr.write(f"ERROR: agent-ready state: {caught_error}\n")
-        return 1
+    except (ProfileError, StateError) as caught_error:
+        return report_engine_error(caught_error)
 
 
 if __name__ == "__main__":

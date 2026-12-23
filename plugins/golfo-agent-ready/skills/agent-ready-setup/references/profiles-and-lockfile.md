@@ -221,6 +221,11 @@ informa el resultado de la actualización anterior:
 
 `--updates` en bootstrap cambia el modo del manifest de forma explícita.
 
+La sesión espera a este hook, y lo que más tarda es arrancar Python y cargar el motor, no cada paso. Por eso el hook
+llama una sola vez a `agent-ready-state.py session-start`, que informa y lanza desacoplado todo lo que usa la red
+o un modelo. Un paso que falla dice por qué y no frena a los siguientes. Un paso nuevo del inicio va en ese comando, no en
+otra llamada desde el hook.
+
 ## 5. Providers y capacidades
 
 `assets/providers.json` declara qué soporta cada provider y cómo se adapta cada

@@ -76,7 +76,7 @@ Los merge drivers combinan dos ramas que aprendieron rules distintas. Si dos ram
 rule de forma distinta, el conflicto aparece en el merge que hace el desarrollador (`git merge`, un pull,
 el merge local de un PR), solo en esa rule.
 
-- **Se explica.** `agent-ready sync --conflicts`, que corre al iniciar la sesión, lista cada rule del merge
+- **Se explica.** `agent-ready sync --conflicts`, cuya salida también aparece al iniciar la sesión, lista cada rule del merge
   en curso: quién la cambió en cada rama, cuándo y la diferencia.
 - **Se propone qué conservar:** esta rama (`--keep mine`), la otra (`--keep theirs`) o un enunciado que
   combina las dos (`--merged "<enunciado>"`), que el agente muestra antes de guardarlo. No hay «cada uno

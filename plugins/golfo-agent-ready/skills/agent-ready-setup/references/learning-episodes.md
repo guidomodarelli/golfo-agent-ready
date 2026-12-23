@@ -28,7 +28,7 @@ pasar en `--episode`; el resto de los mensajes no imprime nada.
   repetición.
 
 **El resumen al iniciar la sesión** (`SessionStart`, también después de compactar en Claude Code)
-corre `agent-ready learn summary`: las últimas líneas de `log.md` y los candidatos que esperan otro
+sale de `agent-ready learn summary`, que el hook corre dentro de `agent-ready learn session-start`: las últimas líneas de `log.md` y los candidatos que esperan otro
 episodio, sin las citas, para que el agente cuente como segunda evidencia una instrucción que vuelve.
 No llama a ningún modelo. `learning.hooks.sessionStart` apagado lo deja sin salida.
 
