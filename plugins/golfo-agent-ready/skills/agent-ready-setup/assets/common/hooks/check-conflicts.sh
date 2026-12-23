@@ -51,6 +51,7 @@ fi
 # shellcheck source=agent-ready-skill-source.sh
 source "$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/agent-ready-skill-source.sh"
 
+remember_claude_marketplace_location
 if ! skill_dir="$(resolve_skill_dir)"; then
   printf 'WARNING: could not resolve the %s source; conflicts not checked.\n' "$SKILL_NAME" >&2
   exit 0

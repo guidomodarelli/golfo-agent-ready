@@ -106,17 +106,13 @@ semantic_version_key() {
     '
 }
 
-# The marketplace upgrade refreshes only the provider marketplace snapshot; the
-# versioned plugin cache advances only after a provider plugin update, so the
-# snapshot is the source that carries the latest published templates.
-marketplace_snapshot_root() {
-  local marketplace_provider="$1"
+# Where Claude Code keeps the marketplace, or nothing when it does not say.
+read_claude_marketplace_location() {
   local known_marketplaces="$HOME/.claude/plugins/known_marketplaces.json"
-  local configured_location=""
+  local location=""
 
-  if [[ "$marketplace_provider" == "claude" ]]; then
-    if [[ -f "$known_marketplaces" ]] && command -v python3 >/dev/null 2>&1; then
-      configured_location="$(python3 - "$known_marketplaces" "$MARKETPLACE_NAME" <<'PY' 2>/dev/null || true
+  if [[ -f "$known_marketplaces" ]] && command -v python3 >/dev/null 2>&1; then
+    location="$(python3 - "$known_marketplaces" "$MARKETPLACE_NAME" <<'PY' 2>/dev/null || true
 import json
 import sys
 
@@ -127,9 +123,28 @@ if isinstance(install_location, str):
     print(install_location)
 PY
 )"
-      # Windows Python ends lines with CRLF; keep the path free of a trailing carriage return.
-      configured_location="${configured_location%$'\r'}"
-    fi
+    # Windows Python ends lines with CRLF; keep the path free of a trailing carriage return.
+    location="${location%$'\r'}"
+  fi
+  printf '%s\n' "$location"
+}
+
+# Reads it once for the whole hook: the resolution asks for it several times, each in its own subshell.
+remember_claude_marketplace_location() {
+  if [[ "$provider" == "claude" ]]; then
+    claude_marketplace_location="$(read_claude_marketplace_location)"
+  fi
+}
+
+# The marketplace upgrade refreshes only the provider marketplace snapshot; the
+# versioned plugin cache advances only after a provider plugin update, so the
+# snapshot is the source that carries the latest published templates.
+marketplace_snapshot_root() {
+  local marketplace_provider="$1"
+  local configured_location=""
+
+  if [[ "$marketplace_provider" == "claude" ]]; then
+    configured_location="${claude_marketplace_location-$(read_claude_marketplace_location)}"
     printf '%s\n' "${configured_location:-$HOME/.claude/plugins/marketplaces/$MARKETPLACE_NAME}"
     return 0
   fi

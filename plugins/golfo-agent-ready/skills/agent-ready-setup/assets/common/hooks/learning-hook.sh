@@ -51,17 +51,18 @@ project_root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd -- "$project_root" || exit 0
 # Without the lock no apply ran here, so the learning profile cannot be in use.
 [[ -f .agents/agent-ready.lock.json ]] || exit 0
+# The other events only serve the learning profile (learning, or the one of a pack), and the prompt waits for
+# them: a lock that does not name it ends here, before Python starts.
+[[ "$event" == session-start ]] || grep -Eq '"([^"]+/)?learning"' .agents/agent-ready.lock.json || exit 0
 
 # shellcheck source=agent-ready-skill-source.sh
 source "$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/agent-ready-skill-source.sh"
+remember_claude_marketplace_location 2>/dev/null
 skill_dir="$(resolve_skill_dir 2>/dev/null)" || exit 0
 cli="$skill_dir/scripts/agent-ready"
 
 if [[ "$event" == session-start ]]; then
-  python3 "$cli" learn summary --project . 2>/dev/null || true
-  # What two people changed in two ways, for the agent to explain; then bring what the others learned.
-  python3 "$cli" sync --project . --conflicts 2>/dev/null || true
-  python3 "$cli" sync --project . --background >/dev/null 2>&1 || true
+  python3 "$cli" learn session-start --project . 2>/dev/null || true
   exit 0
 fi
 # The session and the transcript, one per line; a payload that is not JSON gives two empty lines.

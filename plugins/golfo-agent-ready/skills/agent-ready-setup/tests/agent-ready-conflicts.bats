@@ -590,8 +590,8 @@ assumes:
 # Ours
 ' > .agents/rules/ours.md
   # The session start leaves an update running detached, which this test does not check.
-  printf 'import sys
-sys.exit(0)
+  printf 'def run_detached(command, log_path):
+    pass
 ' > "$engine_copy/scripts/run-detached.py"
   conflict='[conflicts] ! .agents/rules/ours.md (project) assumes test runner vitest, but the repository uses jest (package.json)'
 
@@ -751,8 +751,8 @@ brief_status() {
 # The session start runs its background review right away, so a test sees what it leaves; the background
 # update, which this suite does not check, does not run.
 run_background_review_inline() {
-  printf '%s\n' 'import subprocess, sys' 'command = sys.argv[sys.argv.index("--") + 1:]' \
-    'sys.exit(subprocess.call(command) if "refresh-reviews" in command else 0)' > "$engine_copy/scripts/run-detached.py"
+  printf '%s\n' 'import subprocess' 'def run_detached(command, log_path):' \
+    '    if "refresh-reviews" in command: subprocess.call(command)' > "$engine_copy/scripts/run-detached.py"
 }
 
 @test "a hook that can stop a tool call is reviewed against the managed rules, unless conflicts.hooks is off" {

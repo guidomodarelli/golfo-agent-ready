@@ -7,10 +7,8 @@ of evidence (references/learning-episodes.md, «Revisión al cerrar un episodio�
 """
 
 import datetime
-import importlib.util
 import json
 import os
-import pathlib
 import re
 import sys
 import tempfile
@@ -19,6 +17,7 @@ import agent_ready_learning as learning
 import agent_ready_learning_episodes as learning_episodes
 from agent_ready_common import StateError, bash_executable, sha256_of_text
 from agent_ready_conflicts import load_harness_review
+from agent_ready_detached import start_detached
 from agent_ready_layout import ENGINE_SKILL_DIRECTORY
 
 # Variables under which the review never calls a provider: CI and the review mode of agent-ready.
@@ -30,7 +29,6 @@ SWEEP_FOREGROUND_VARIABLE = "AGENT_READY_LEARNING_SWEEP_FOREGROUND"
 # must not overflow it.
 MAX_MESSAGES_CHARACTERS = 60000
 TRUNCATION_MARK = "\n[…]"
-RUN_DETACHED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run-detached.py")
 SWEEP_LOG_DIRECTORY = ("agent-ready-setup", "learning-sweeps")
 KINDS = (learning.KIND_RULE, learning.KIND_SKILL)
 # The tags that open the text the harness writes in the turn of the user (Claude Code, then Codex).
@@ -283,9 +281,5 @@ def start_sweep(project_root, cli_path, run_inline, extra_arguments=()):
     if os.environ.get(SWEEP_FOREGROUND_VARIABLE) == "1":
         run_inline()
         return
-    # The detached runner of the skill: its own session, a private log and no log through a symlink.
-    specification = importlib.util.spec_from_file_location("run_detached", RUN_DETACHED_PATH)
-    run_detached = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(run_detached)
-    run_detached.run_detached([sys.executable, cli_path, "learn", "sweep", "--project", project_root, *extra_arguments],
-                              pathlib.Path(sweep_log_path(project_root)))
+    start_detached([sys.executable, cli_path, "learn", "sweep", "--project", project_root, *extra_arguments],
+                   sweep_log_path(project_root))

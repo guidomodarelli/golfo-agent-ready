@@ -2427,3 +2427,14 @@ PY
   [ "$status" -eq 0 ]
   [[ "$output" == *".agents/hooks.json: not a regular file; it is preserved"* ]]
 }
+
+@test "a learning registry that cannot be read does not hide a waiting conflict from the start of the session" {
+  make_rule_conflict
+  printf '%s\n' '{"assets": {}, "profileOrder": ["learning"]}' > .agents/agent-ready.lock.json
+  mkdir -p .agents/learning
+  printf 'not json\n' > .agents/learning/candidates.json
+  run env AGENT_READY_SETUP_SKILL_DIR="$skill_dir" \
+    bash "$skill_dir/assets/common/hooks/learning-hook.sh" --provider claude --event session-start <<< '{}'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"$conflict_id"* ]]
+}

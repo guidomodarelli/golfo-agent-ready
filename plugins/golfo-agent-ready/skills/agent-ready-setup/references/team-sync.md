@@ -57,7 +57,7 @@ sincronizar documentos de clientes. Para compartir solo lo aprendido, `sync.scop
 
 | Disparador | Cómo |
 |---|---|
-| Inicio de sesión | el hook `SessionStart` corre `agent-ready sync --background` después del resumen del aprendizaje, para traer lo nuevo antes de trabajar |
+| Inicio de sesión | el hook `SessionStart` (`agent-ready learn session-start`) lo arranca en segundo plano después del resumen del aprendizaje, para traer lo nuevo antes de trabajar |
 | Cada aprendizaje | `learn apply` lo arranca en segundo plano al terminar, para que lo aprendido llegue a los demás enseguida |
 | Timer | la tarea programada del barrido del aprendizaje (`learn sweep --registered`, cada `learning.sweep.intervalMinutes`, [learning-episodes.md](learning-episodes.md)) sincroniza cada repositorio que barre |
 | A mano | `agent-ready sync [--json]` |
@@ -138,7 +138,7 @@ esa rule, y el sync lo aborta. Antes de abortar guarda, por cada rule en conflic
 quién escribió cada una (su `Learned-by:`) y cuándo, en `.git/info/agent-ready/sync-conflicts.json`. Lo
 guarda en la máquina que se encontró con el conflicto, porque es la que tiene las dos versiones.
 
-- **Se le explica a la persona.** El inicio de sesión corre `agent-ready sync --conflicts`, que le da al
+- **Se le explica a la persona.** El inicio de sesión muestra lo mismo que `agent-ready sync --conflicts`, que le da al
   agente los datos para contarlo sin términos de Git: quién lo cambió, cuándo y la diferencia. Por
   ejemplo: «Juan puso el número de expediente arriba a las 10:40, y vos la fecha a las 10:15».
 - **Decide la persona,** con una de cuatro opciones:

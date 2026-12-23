@@ -23,7 +23,6 @@ import shutil
 import subprocess
 import sys
 import time
-from xml.sax.saxutils import escape
 
 from agent_ready_common import (
     StateError, acquire_directory_lock, serialize_json, sha256_of_text, skill_cache_directory, write_text_atomically,
@@ -202,6 +201,9 @@ def launchd_domain():
 
 
 def launchd_plist(interval, command):
+    # Only macOS writes this file, and the module costs every start of the engine.
+    from xml.sax.saxutils import escape
+
     arguments = "".join(f"\n    <string>{escape(argument)}</string>" for argument in command)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n'

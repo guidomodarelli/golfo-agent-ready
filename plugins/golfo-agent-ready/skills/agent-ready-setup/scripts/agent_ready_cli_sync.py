@@ -5,9 +5,7 @@ detached from the hook, with its output in a log under the cache of the user, so
 for the network. AGENT_READY_TEAM_SYNC_FOREGROUND=1 keeps it in the process, for the tests.
 """
 
-import importlib.util
 import os
-import pathlib
 import sys
 
 import agent_ready_branch_conflicts as branch_conflicts
@@ -16,11 +14,11 @@ import agent_ready_sync as team_sync
 import agent_ready_sync_conflicts as sync_conflicts
 from agent_ready_cli_common import EXIT_FAILED, EXIT_OK, engine, find_repository_root
 from agent_ready_common import StateError, serialize_json, sha256_of_text
+from agent_ready_detached import start_detached
 
 SYNC_COMMAND = "sync"
 MAX_STATEMENT_CHARS_KEY = "rules.maxStatementChars"
 CLI_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "agent-ready")
-RUN_DETACHED_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "run-detached.py")
 LOG_DIRECTORY = ("agent-ready-setup", "team-sync")
 
 
@@ -44,11 +42,7 @@ def start_in_background(project_root):
     if os.environ.get(team_sync.FOREGROUND_VARIABLE) == "1":
         team_sync.run(project_root, settings)
         return True
-    specification = importlib.util.spec_from_file_location("run_detached", RUN_DETACHED_PATH)
-    run_detached = importlib.util.module_from_spec(specification)
-    specification.loader.exec_module(run_detached)
-    run_detached.run_detached([sys.executable, CLI_PATH, SYNC_COMMAND, "--project", project_root],
-                              pathlib.Path(log_path(project_root)))
+    start_detached([sys.executable, CLI_PATH, SYNC_COMMAND, "--project", project_root], log_path(project_root))
     return True
 
 
