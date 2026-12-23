@@ -208,7 +208,8 @@ una rama y abrir un PR con el diff de `.agents/`, `.claude/` y el lockfile.
 El hook `.agents/hooks/sync-marketplace.sh` nunca hace esperar a la sesión. Valida la configuración efectiva e
 informa el resultado de la actualización anterior:
 
-- `updates.mode: auto` (default): lanza desacoplada la sincronización ([updates.md](updates.md)).
+- `updates.mode: auto` (default): lanza desacoplada la sincronización, que commitea lo que
+  escribió salvo con `updates.commit: false` ([updates.md](updates.md)).
 - `updates.mode: pinned`: corre `status --brief` y no escribe nada en el repositorio, ni siquiera se
   autoactualiza. Con `updates.refresh` encendido, refresca la caché desacoplado, para que la sesión siguiente avise.
 - `updates.enabled: false`: no hace nada más que decirlo.

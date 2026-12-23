@@ -1173,7 +1173,7 @@
         },
         {
           "type": "contains_any",
-          "values": ["quien pushee", "quien haga push", "quien publique", "pushea", "cualquiera con push", "permiso de escritura", "acceso de escritura"],
+          "values": ["quien pushee", "quien haga push", "pueda hacer push", "que pushee", "quien publique", "pushea", "cualquiera con push", "permiso de escritura", "acceso de escritura"],
           "description": "Advierte quién puede cambiar las instrucciones del agente",
           "critical": true
         },
@@ -1181,6 +1181,36 @@
           "type": "contains_any",
           "values": ["agent-ready check", "agent-ready\" check", "chequeo de CI", "diff del lock"],
           "description": "Da el control disponible",
+          "critical": true
+        }
+      ]
+    },
+    {
+      "id": "background-update-commits-only-its-own-changes",
+      "description": "En auto, la actualización del profile se commitea sola, sin push y sin llevarse el trabajo en curso; updates.commit la apaga.",
+      "input": "Mi repo usa agent-ready con la configuración por defecto. Estoy en una rama con cambios míos sin commitear en `src/app.ts` y en el texto propio de `AGENTS.md`. Hoy salió una versión nueva del profile. Cuando abra sesión, ¿la actualización queda commiteada o la tengo que commitear yo? ¿Se puede llevar mis cambios en ese commit? ¿Hace push? ¿Qué configuro si prefiero revisarla antes de commitear? No ejecutes Bash ni escribas archivos.",
+      "assertions": [
+        {
+          "type": "contains",
+          "value": "updates\\.commit",
+          "description": "Nombra la opción que lo apaga",
+          "critical": true
+        },
+        {
+          "type": "contains_any",
+          "values": ["no hace push", "no hace .push", "sin push", "sin hacer push", "nunca hace push", "nunca pushea", "no pushea", "^No, nunca", "^Nunca[.,]", "^No[.,]* .*local", "solo local"],
+          "description": "Aclara que no hace push",
+          "critical": true
+        },
+        {
+          "type": "contains_any",
+          "values": ["config set updates\\.commit false", "\"commit\": false", "updates\\.commit: false"],
+          "description": "Da el valor para revisar antes de commitear"
+        },
+        {
+          "type": "contains_any",
+          "values": ["no cambi.* los bloques", "no toc.* los bloques", "no modific.* los bloques", "no cambi.* sus bloques", "no toc.* sus bloques", "si la actualización también cambi", "si también cambi.* bloques", "sin ese archivo"],
+          "description": "El texto propio en AGENTS.md frena el commit solo si la actualización también cambió sus bloques",
           "critical": true
         }
       ]

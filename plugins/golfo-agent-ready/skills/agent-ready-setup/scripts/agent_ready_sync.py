@@ -74,9 +74,14 @@ FAILED_RESULTS = (RESULT_CONFLICT, RESULT_BLOCKED, RESULT_PUSH_FAILED, RESULT_PU
 REJECTED_PUSH_HINTS = ("[rejected]", "non-fast-forward", "fetch first", "rejected")
 
 
+def git_environment():
+    """The environment of a Git command that never asks for credentials: a background run has nobody to answer."""
+    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_MERGE_AUTOEDIT="no")
+
+
 def git(project_root, *arguments, extra_environment=None):
-    """A Git command that never asks for credentials: a background run has nobody to answer."""
-    environment = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_MERGE_AUTOEDIT="no", **(extra_environment or {}))
+    """A Git command with the environment of a background run."""
+    environment = dict(git_environment(), **(extra_environment or {}))
     return subprocess.run(["git", "-C", project_root, *arguments], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
                           env=environment)
 
