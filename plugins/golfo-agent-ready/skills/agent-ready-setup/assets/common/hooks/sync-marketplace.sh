@@ -350,43 +350,10 @@ cd -- "$project_root"
 
 state_script="$skill_dir/scripts/agent-ready-state.py"
 
-# Per-user state for background tasks; nothing machine-specific lands in the project.
-background_cache_directory="${XDG_CACHE_HOME:-$HOME/.cache}/agent-ready-setup"
-
-# Short stable key per project root, so concurrent projects never share a log.
-project_log_key() {
-  if command -v sha256sum >/dev/null 2>&1; then
-    printf '%s' "$PWD" | sha256sum | cut -c 1-12
-  else
-    printf '%s' "$PWD" | shasum -a 256 | cut -c 1-12
-  fi
-}
-
-# Starts long-running or network work detached from the session, so SessionStart
-# does not wait for it.
-start_background_task() {
-  local log_name="$1"
-  shift
-
-  if [[ ! -f "$skill_dir/$RUN_DETACHED_SCRIPT" ]] || ! command -v python3 >/dev/null 2>&1; then
-    printf 'WARNING: background task %s skipped: python3 or %s is unavailable.\n' "$log_name" "$RUN_DETACHED_SCRIPT" >&2
-    return 0
-  fi
-  if ! python3 "$skill_dir/$RUN_DETACHED_SCRIPT" --log "$background_cache_directory/$log_name.log" -- "$@"; then
-    printf 'WARNING: background task %s could not start; it retries in the next session.\n' "$log_name" >&2
-  fi
-}
-
 # A session start reports and starts the background work in one process (agent_ready_session_start.py).
 if [[ "$defer_to_background" -eq 1 ]]; then
-  if ! python3 "$state_script" session-start --project . --skill-dir "$skill_dir" --hook "$hook_path" --provider "$provider" &&
-    python3 "$state_script" config --project . --format tsv 2>/dev/null | tr -d '\r' | grep -Fxq $'updates.enabled\ttrue'; then
-    # An engine older than this hook does not have that command: the update is what brings the one that does.
-    echo "[marketplace-sync] This session start could not finish; the background update still runs."
-    start_background_task "background-update-$(project_log_key)" \
-      python3 "$state_script" background-update --project . --skill-dir "$skill_dir" \
-      --hook "$hook_path" --provider "$provider"
-  fi
+  python3 "$state_script" session-start --project . --skill-dir "$skill_dir" --hook "$hook_path" \
+    --provider "$provider" || true
   exit 0
 fi
 
@@ -439,6 +406,33 @@ if [[ "$review_mode" -eq 1 ]]; then
   python3 "$state_script" status --project . --skill-dir "$skill_dir" --brief || true
   exit 0
 fi
+
+# Per-user state for background tasks; nothing machine-specific lands in the project.
+background_cache_directory="${XDG_CACHE_HOME:-$HOME/.cache}/agent-ready-setup"
+
+# Short stable key per project root, so concurrent projects never share a log.
+project_log_key() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    printf '%s' "$PWD" | sha256sum | cut -c 1-12
+  else
+    printf '%s' "$PWD" | shasum -a 256 | cut -c 1-12
+  fi
+}
+
+# Starts long-running or network work detached from the session, so SessionStart
+# does not wait for it.
+start_background_task() {
+  local log_name="$1"
+  shift
+
+  if [[ ! -f "$skill_dir/$RUN_DETACHED_SCRIPT" ]] || ! command -v python3 >/dev/null 2>&1; then
+    printf 'WARNING: background task %s skipped: python3 or %s is unavailable.\n' "$log_name" "$RUN_DETACHED_SCRIPT" >&2
+    return 0
+  fi
+  if ! python3 "$skill_dir/$RUN_DETACHED_SCRIPT" --log "$background_cache_directory/$log_name.log" -- "$@"; then
+    printf 'WARNING: background task %s could not start; it retries in the next session.\n' "$log_name" >&2
+  fi
+}
 
 if [[ "$only_check" -eq 1 ]]; then
   echo "[marketplace-sync] Repository pinned (updates.mode: pinned); checking without writing."

@@ -1188,22 +1188,3 @@ PY
   [[ "$output" == *"The last background update changed the repository: 1 updated"* ]]
   wait_for_text .agents/rules/node-testing.md 'Another sentence'
 }
-
-@test "a hook newer than the installed engine still starts the update that brings the new engine" {
-  copy_skill
-  run_bootstrap --stack node
-  [ "$status" -eq 0 ]
-  # The engine of before this command: argparse rejects it.
-  sed -i.bak 's/add_parser("session-start"/add_parser("not-yet"/' "$source_copy/scripts/agent-ready-state.py"
-  release_new_golfo_version
-  run_session_start
-  [ "$status" -eq 0 ]
-  wait_for_text .agents/rules/node-testing.md 'A new sentence'
-
-  # The same hook never starts it where the updates are off.
-  write_manifest node '{"updates": {"enabled": false}}'
-  rm -rf "$XDG_CACHE_HOME/agent-ready-setup/updates"
-  run_session_start
-  [ "$status" -eq 0 ]
-  [[ "$output" != *"the background update still runs"* ]]
-}
