@@ -15,15 +15,18 @@ the working tree and the report names them.
 """
 
 import os
+import signal
 import subprocess
+import tempfile
 
 import agent_ready_blocks as managed_blocks
 import agent_ready_learning as learning
 import agent_ready_nested as nested
+import agent_ready_pack_scripts as pack_scripts
 from agent_ready_common import LOCAL_ABSENT, local_state, sha256_of_file
 from agent_ready_layout import MANAGED_BLOCK_END, MANAGED_BLOCK_START
 from agent_ready_lockfile import LOCK_RELATIVE_PATH, STATE_APPLIED
-from agent_ready_sync import git, in_progress
+from agent_ready_sync import git, git_environment, git_path, in_progress
 
 SHARED_DIRECTORY = ".agents/"
 CLAUDE_DIRECTORY = ".claude/"
@@ -31,11 +34,18 @@ CLAUDE_DIRECTORY = ".claude/"
 ENGINE_PATHS = (SHARED_DIRECTORY, CLAUDE_DIRECTORY, ".codex/", ".mcp.json")
 COMMIT_SUBJECT = "chore(agent-ready): update {sources}"
 COMMIT_SUBJECT_WITHOUT_SOURCES = "chore(agent-ready): update managed files"
+# The hooks of the project run in the commit: past this, one is taken as hung.
+COMMIT_TIMEOUT_SECONDS = 300
+REGULAR_FILE_MODES = {"100644", "100755"}
 COMMIT_BODY_KEYS = ("created", "updated", "restored", "retired")
 
 
 class CommitHeldError(Exception):
     """The update stays in the working tree; the message says why, for the next session."""
+
+
+class CommitTimeoutError(CommitHeldError):
+    """A Git command that runs code of the project did not finish, and was stopped."""
 
 
 def run_git(project_root, *arguments):
@@ -44,6 +54,42 @@ def run_git(project_root, *arguments):
     if completed.returncode != 0:
         raise CommitHeldError(f"git {arguments[0]} failed: {(completed.stderr or completed.stdout).strip()}")
     return completed.stdout
+
+
+def run_git_with_hooks(project_root, *arguments):
+    """run_git for a command that runs hooks or filters of the project: a hung one must not keep the locks."""
+    # A file and not a pipe: what a hook leaves running would hold the pipe open.
+    with tempfile.TemporaryFile() as output:
+        process, job = pack_scripts.start_process_tree(
+            ["git", "-C", project_root, "--literal-pathspecs", *arguments],
+            env=git_environment(), stdout=output, stderr=subprocess.STDOUT)
+        try:
+            return_code = process.wait(timeout=COMMIT_TIMEOUT_SECONDS)
+        except subprocess.TimeoutExpired:
+            pack_scripts.stop_process_tree(process, job)
+            timeout = CommitTimeoutError(f"git {arguments[0]} did not finish in {COMMIT_TIMEOUT_SECONDS} seconds and was stopped")
+            # Git removes its locks when SIGTERM ends it, and only then.
+            timeout.left_locks = os.name == "nt" or process.poll() != -signal.SIGTERM
+            raise timeout from None
+        finally:
+            if job:
+                job.close()
+        if return_code != 0:
+            output.seek(0)
+            raise CommitHeldError(f"git {arguments[0]} failed: {output.read().decode('utf-8', 'replace').strip()}")
+
+
+def mode_changes(project_root):
+    """{path: whether its content is the one of HEAD} of the files whose executable bit differs from HEAD."""
+    options = ("HEAD", "--relative", "--no-renames", "--no-ext-diff", "-z")
+    records = run_git(project_root, "diff", "--raw", *options).split("\0")
+    changed = [path for modes, path in zip(records[::2], records[1::2])
+               if len({modes[1:7], modes[8:14]} & REGULAR_FILE_MODES) == 2]
+    if not changed:
+        return {}
+    same_content = {record[len("0\t0\t"):] for record in run_git(project_root, "diff", "--numstat", *options).split("\0")
+                    if record.startswith("0\t0\t")}
+    return {path: path in same_content for path in changed}
 
 
 def changed_paths(project_root):
@@ -148,10 +194,14 @@ def paths_of_update(project_root, before, after, changed):
     shared = {*(before.get("blocks") or {}), *(after.get("blocks") or {}), managed_blocks.INSTRUCTION_SECTIONS_DESTINATION}
     proxies = {nested.proxy_of(destination) for destination in shared if nested.is_nested_destination(destination)}
 
+    modes = mode_changes(project_root)
     selected, unproven = [], []
     for path in sorted(changed):
+        if modes.get(path):
+            # Only its permissions changed: the update writes a file when its content differs.
+            continue
         if path == LOCK_RELATIVE_PATH:
-            proven = True
+            proven = path not in modes
         elif path in managed:
             proven = is_written_asset(project_root, path, assets_after)
         elif path.startswith(CLAUDE_DIRECTORY) and SHARED_DIRECTORY + path[len(CLAUDE_DIRECTORY):] in managed:
@@ -161,7 +211,8 @@ def paths_of_update(project_root, before, after, changed):
             if not managed_changed:
                 # Only the project edited it: the update does not need it.
                 continue
-            proven = not project_changed and has_written_blocks(project_root, path, after)
+            # The update keeps the permissions of a shared file.
+            proven = not project_changed and path not in modes and has_written_blocks(project_root, path, after)
         elif path in proxies:
             absolute_path = os.path.join(project_root, path)
             proven = not os.path.lexists(absolute_path) or nested.is_proxy(absolute_path, nested.NESTED_PROXY_TEXT)
@@ -183,12 +234,19 @@ def commit_message(changes):
 
 def commit_paths(project_root, paths, message):
     """Commit only ``paths``, whatever else is staged; a rejected commit leaves none of them staged."""
+    head = run_git(project_root, "rev-parse", "HEAD").strip()
     try:
-        run_git(project_root, "add", "-A", "--", *paths)
-        run_git(project_root, "commit", "--quiet", "-m", message, "--", *paths)
-    except CommitHeldError:
-        git(project_root, "--literal-pathspecs", "reset", "--quiet", "--", *paths)
-        raise
+        run_git_with_hooks(project_root, "add", "-A", "--", *paths)
+        run_git_with_hooks(project_root, "commit", "--quiet", "-m", message, "--", *paths)
+    except CommitHeldError as held:
+        timed_out = isinstance(held, CommitTimeoutError)
+        # A post-commit hook that hangs does so with the commit already made.
+        if not timed_out or git(project_root, "rev-parse", "--verify", "--quiet", "HEAD^").stdout.strip() != head:
+            index_lock = git_path(project_root, "index.lock")
+            if timed_out and held.left_locks and os.path.exists(index_lock):
+                os.unlink(index_lock)
+            git(project_root, "--literal-pathspecs", "reset", "--quiet", "--", *paths)
+            raise
     return run_git(project_root, "rev-parse", "--short", "HEAD").strip()
 
 

@@ -401,6 +401,13 @@ run_background_update_with() {
   run_background_update_with 'echo "WARNING: profile sources could not be prepared" >&2'
   [ "$(git rev-parse HEAD)" = "$base_commit" ]
 
+  # A file whose only change is its permissions is not something the update wrote.
+  git checkout -q AGENTS.md
+  chmod +x .agents/rules/*.md
+  run_background_update_with "$completed"
+  [ "$(git rev-parse HEAD)" = "$base_commit" ]
+  git reset -q --hard
+
   # Text staged and no longer in the working tree lives only in the index.
   git checkout -q AGENTS.md
   cp AGENTS.md "$test_root/AGENTS.md"
@@ -420,6 +427,43 @@ run_background_update_with() {
   [[ "$output" == *"agent-ready.lock.json"*"the hook says no"* ]]
   run_background_update_with "$completed"
   [[ "$output" != *"not committed"* ]]
+}
+
+# commit_paths of AGENTS.md, with a short limit for the hooks.
+commit_with_short_limit() {
+  python3 - "$skill_dir/scripts" <<'PYTHON'
+import sys
+sys.path.insert(0, sys.argv[1])
+import agent_ready_update_commit as update_commit
+update_commit.COMMIT_TIMEOUT_SECONDS = 3
+try:
+    print("committed", update_commit.commit_paths(".", ["AGENTS.md"], "update"))
+except update_commit.CommitHeldError as held:
+    print("held:", held)
+PYTHON
+}
+
+@test "a Git hook that hangs does not hold the update nor leave the repository locked" {
+  printf 'text\n' > AGENTS.md
+  git add AGENTS.md
+  git commit -qm "base"
+  base_commit="$(git rev-parse HEAD)"
+  printf 'more text\n' >> AGENTS.md
+  mkdir -p .git/hooks
+  printf '#!/bin/sh\nsleep 60\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  run commit_with_short_limit
+  [[ "$output" == "held: git commit did not finish in 3 seconds"* ]]
+  [ "$(git rev-parse HEAD)" = "$base_commit" ]
+  [ ! -e .git/index.lock ]
+  [ -z "$(git diff --cached --name-only)" ]
+
+  # A post-commit hook runs with the commit already made: it is reported as made.
+  mv .git/hooks/pre-commit .git/hooks/post-commit
+  run commit_with_short_limit
+  [[ "$output" == "committed "* ]]
+  [ "$(git rev-parse HEAD^)" = "$base_commit" ]
+  [ -z "$(git status --porcelain AGENTS.md)" ]
 }
 
 @test "auto follows the ref of a source in the background and the lock records the new commit" {

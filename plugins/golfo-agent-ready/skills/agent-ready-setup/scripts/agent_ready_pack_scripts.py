@@ -192,6 +192,14 @@ class WindowsJob:
             self.handle = None
 
 
+def start_process_tree(command, **options):
+    """Start a command that stop_process_tree can end with everything it starts. Returns (process, job)."""
+    group = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | WindowsJob.CREATE_SUSPENDED} if os.name == "nt"
+             else {"start_new_session": True})
+    process = subprocess.Popen(command, stdin=subprocess.DEVNULL, **options, **group)
+    return process, WindowsJob(process) if os.name == "nt" else None
+
+
 def stop_process_tree(process, job=None):
     """End a script and whatever it started; a script that ignores the signal is killed."""
     if os.name == "nt":
@@ -231,11 +239,8 @@ def run_script(project_root, script, event):
     started = time.monotonic()
     try:
         with open_private_log(log) as log_file:
-            options = ({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | WindowsJob.CREATE_SUSPENDED} if os.name == "nt"
-                       else {"start_new_session": True})
-            process = subprocess.Popen(command, cwd=project_root, env=environment, stdin=subprocess.DEVNULL,
-                                       stdout=log_file, stderr=subprocess.STDOUT, **options)
-            job = WindowsJob(process) if os.name == "nt" else None
+            process, job = start_process_tree(command, cwd=project_root, env=environment,
+                                              stdout=log_file, stderr=subprocess.STDOUT)
             write_running_groups(project_root, running_groups(project_root) + [process.pid])
             try:
                 code = process.wait(timeout=script["timeoutSeconds"])
