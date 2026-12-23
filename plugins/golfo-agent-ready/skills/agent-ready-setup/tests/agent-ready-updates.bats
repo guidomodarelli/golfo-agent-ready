@@ -236,6 +236,137 @@ EOF
   [[ "$output" != *"The last background update"* ]]
 }
 
+# The project as a person leaves it: Agent Ready applied and committed, with a release of the content to adopt.
+commit_project_before_a_release() {
+  copy_skill
+  run_bootstrap --stack node "$@"
+  [ "$status" -eq 0 ]
+  printf 'mine\n' > notes.txt
+  git add -A
+  git commit -qm "set up agent ready"
+  base_commit="$(git rev-parse HEAD)"
+  release_new_golfo_version
+}
+
+@test "a background update commits only what it wrote and leaves the work in progress as it was" {
+  commit_project_before_a_release
+  # Work in progress: one file staged, one not, a new rule of the project and text in a shared file.
+  printf 'staged\n' >> notes.txt
+  git add notes.txt
+  printf '{"name": "x"}\n' > package.json
+  printf 'project rule\n' > .agents/rules/mine.md
+  printf '\nProject text.\n' >> .github/pull_request_template.md
+
+  run_session_start
+  [ "$status" -eq 0 ]
+  wait_for_background_update
+
+  [ "$(git rev-parse HEAD~1)" = "$base_commit" ]
+  committed="$(git show --name-only --format= HEAD)"
+  [[ "$committed" == *".agents/rules/node-testing.md"* ]]
+  [[ "$committed" == *".agents/agent-ready.lock.json"* ]]
+  [[ "$committed" != *"notes.txt"* && "$committed" != *"package.json"* ]]
+  [[ "$committed" != *"mine.md"* && "$committed" != *"pull_request_template"* ]]
+  [ "$(git diff --cached --name-only)" = "notes.txt" ]
+  [ -z "$(git status --porcelain -- .agents/agent-ready.lock.json .agents/rules/node-testing.md .claude/rules/node-testing.md)" ]
+
+  run_session_start
+  [[ "$output" == *"The last background update changed the repository: 1 updated"*"Committed as $(git rev-parse --short HEAD)."* ]]
+  wait_for_background_update
+  # Nothing new to adopt: no second commit.
+  [ "$(git rev-parse HEAD~1)" = "$base_commit" ]
+}
+
+@test "a background update commits a new and a retired asset with their views" {
+  publish_pack_repository
+  write_manifest acme/kafka-interno '{"sources": {"packs": [{"name": "acme", "source": "git+https://packs.example.invalid/acme", "ref": "main"}]}}'
+  run_bootstrap
+  [ "$status" -eq 0 ]
+  git add -A
+  git commit -qm "set up agent ready"
+  retired_rule="$(cd "$pack_repository/profiles/kafka-interno/rules" && ls | head -n 1)"
+  advance_pack_repository
+  git -C "$pack_repository" rm -q "profiles/kafka-interno/rules/$retired_rule"
+  git -C "$pack_repository" commit -qm "retire a rule"
+  pack_commit="$(git -C "$pack_repository" rev-parse HEAD)"
+
+  run_session_start
+  [ "$status" -eq 0 ]
+  wait_for_background_update
+
+  [ -z "$(git status --porcelain)" ]
+  changed="$(git show --name-status --no-renames --format=%s HEAD)"
+  [[ "$changed" == "chore(agent-ready): update acme "*" -> ${pack_commit:0:12}"* ]]
+  [[ "$changed" == *"A"$'\t'".agents/rules/acme-new.md"* ]]
+  [[ "$changed" == *"A"$'\t'".claude/rules/acme-new.md"* ]]
+  [[ "$changed" == *"D"$'\t'".agents/rules/$retired_rule"* ]]
+  [[ "$changed" == *"D"$'\t'".claude/rules/$retired_rule"* ]]
+}
+
+@test "a background update that cannot be committed on its own stays in the tree and says why" {
+  # Each case: what the checkout has, and the reason the next session gives.
+  local scenario
+  commit_project_before_a_release
+  for scenario in disabled detached pending rejected; do
+    git checkout -qf main
+    git reset -q --hard "$base_commit"
+    git clean -fdq
+    rm -rf "$XDG_CACHE_HOME/agent-ready-setup/updates" .git/hooks/pre-commit
+    case "$scenario" in
+      disabled) expected="Review it with git diff and commit it."
+        python3 "$source_copy/scripts/agent-ready" config set updates.commit false
+        ;;
+      detached) expected="not committed: the checkout is not on the branch"
+        git checkout -q --detach
+        ;;
+      pending) expected="not committed: .agents/agent-ready.lock.json already had changes"
+        printf '\n' >> .agents/agent-ready.lock.json
+        ;;
+      rejected) expected="the hook says no"
+        mkdir -p .git/hooks
+        printf '#!/bin/sh\necho "the hook says no" >&2\nexit 1\n' > .git/hooks/pre-commit
+        chmod +x .git/hooks/pre-commit
+        ;;
+    esac
+    run_session_start
+    [ "$status" -eq 0 ]
+    wait_for_background_update
+    echo "scenario: $scenario"
+    [ "$(git rev-parse HEAD)" = "$base_commit" ]
+    grep -Fq 'A new sentence' .agents/rules/node-testing.md
+    [ -z "$(git diff --cached --name-only)" ]
+    run_session_start
+    [[ "$output" == *"$expected"* ]]
+    wait_for_background_update
+  done
+}
+
+@test "a shared file whose managed block changed is committed only without other changes in it" {
+  run_bootstrap --stack node
+  [ "$status" -eq 0 ]
+  git add -A
+  git commit -qm "set up agent ready"
+  check_shared_file() {
+    python3 - "$skill_dir/scripts" <<'PY'
+import os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import agent_ready_update_commit as update_commit
+from agent_ready_lockfile import read_lock
+lock = read_lock(os.getcwd())
+try:
+    print(update_commit.paths_of_update(os.getcwd(), lock, lock, update_commit.changed_paths(os.getcwd())))
+except update_commit.CommitHeldError as held:
+    print(held)
+PY
+  }
+  sed -i.bak 's/^<!-- END AGENT-READY MANAGED -->$/- a new rule\n&/' AGENTS.md
+  rm AGENTS.md.bak
+  [ "$(check_shared_file)" = "['AGENTS.md']" ]
+  printf '\nText somebody is writing.\n' >> AGENTS.md
+  [ "$(check_shared_file)" = "AGENTS.md also has changes that are not of the update" ]
+}
+
 @test "auto follows the ref of a source in the background and the lock records the new commit" {
   publish_pack_repository
   write_manifest acme/kafka-interno '{"sources": {"packs": [{"name": "acme", "source": "git+https://packs.example.invalid/acme", "ref": "main"}]}}'

@@ -23,7 +23,10 @@ from agent_ready_common import (
 )
 from agent_ready_content import CONTENT_SOURCE_NAME
 from agent_ready_lockfile import STATE_CONFLICT, STATE_FAILED, STATE_RETIRED_PRESERVED, read_lock
+from agent_ready_manifest import configuration_of
+from agent_ready_options import UPDATES_COMMIT_KEY
 from agent_ready_output import write_line
+from agent_ready_update_commit import commit_update, state_before_update
 
 FOREGROUND_SYNC_VARIABLE = "AGENT_READY_SETUP_SYNC_FOREGROUND"
 # The background update stops retrying for a while after this many failures in a row.
@@ -144,6 +147,14 @@ def run_sync(command, project_root, environment, timeout_seconds):
         return f"{output}ERROR: the sync did not finish in {timeout_seconds} seconds and was stopped\n", 1
 
 
+def commits_updates(project_root):
+    """updates.commit; a configuration that cannot be read commits nothing."""
+    try:
+        return configuration_of(project_root).value(UPDATES_COMMIT_KEY)
+    except StateError:
+        return False
+
+
 def command_background_update(arguments):
     """Run the sync detached from the session and leave its result for the next one."""
     report_path, lock_path = update_state_paths(arguments.project)
@@ -159,6 +170,7 @@ def command_background_update(arguments):
             return 0
         before = lock_for_comparison(arguments.project)
         changed_before = locally_changed_assets(arguments.project, before)
+        checkout_before = state_before_update(arguments.project)
         environment = dict(os.environ)
         environment[FOREGROUND_SYNC_VARIABLE] = "1"
         command = [bash_executable(), arguments.hook, "--provider", arguments.provider]
@@ -180,6 +192,10 @@ def command_background_update(arguments):
         backup_line = next((line.strip() for line in output.splitlines() if line.startswith(BACKUPS_LINE_PREFIX)), None)
         if backup_line:
             changes["backups"] = backup_line
+        # A sync that failed may have stopped half way: what it left waits for a person.
+        sync_failed = return_code != 0 or any(problem.startswith("ERROR:") for problem in problems)
+        if not sync_failed and commits_updates(arguments.project):
+            changes["git"] = commit_update(arguments.project, checkout_before, before, after, changes)
         report = {
             "reported": False,
             "consecutiveFailures": failures + 1 if problems else 0,
@@ -196,10 +212,16 @@ def command_background_update(arguments):
 def describe_update_changes(changes):
     """Readable lines of what a background update changed; nothing when it changed nothing."""
     counts = [f"{len(changes[key])} {key}" for key in ("created", "updated", "restored", "retired") if changes.get(key)]
-    if not counts and not changes.get("sources"):
+    git_result = changes.get("git", {})
+    if not counts and not changes.get("sources") and not git_result.get("commit"):
         return []
-    details = ", ".join(counts + changes.get("sources", []))
-    lines = [f"[marketplace-sync] The last background update changed the repository: {details}. Review it with git diff and commit it."]
+    # A commit of the lockfile alone records a new version of the engine.
+    details = ", ".join(counts + changes.get("sources", [])) or "agent-ready.lock.json"
+    next_step = f"Committed as {git_result['commit']}." if git_result.get("commit") else "Review it with git diff and commit it."
+    lines = [f"[marketplace-sync] The last background update changed the repository: {details}. {next_step}"]
+    if git_result.get("held"):
+        lines.append(f"  not committed: {git_result['held'][:REPORT_MAX_PROBLEM_CHARACTERS]}")
+    lines += [f"  left without a commit: {path}" for path in git_result.get("left", [])[:REPORT_MAX_LISTED_ASSETS]]
     for key in ("created", "updated", "restored", "retired"):
         listed = changes.get(key, [])[:REPORT_MAX_LISTED_ASSETS]
         lines += [f"  {key}: {destination}" for destination in listed]

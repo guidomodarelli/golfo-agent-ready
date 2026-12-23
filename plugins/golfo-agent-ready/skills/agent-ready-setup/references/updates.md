@@ -14,7 +14,7 @@ referencia explica qué hace cada mecanismo.
 |---|---|
 | Detección y sugerencias | `detection.enabled` |
 | Profile packs | `sources.enabled`, `sources.packs` |
-| Actualizaciones | `updates.enabled`, `updates.mode` (también por fuente) |
+| Actualizaciones | `updates.enabled`, `updates.mode` (también por fuente), `updates.commit` |
 | Refresco en `plan` y `status` | `updates.refresh` |
 | Chequeo de CI | `ci.enabled`, `ci.mode` |
 | Herramientas de los profiles | `tools.enabled` |
@@ -22,12 +22,31 @@ referencia explica qué hace cada mecanismo.
 **`updates.mode: auto`.** Los assets se mantienen al día solos, sin bloquear nada. El hook de SessionStart
 informa el resultado de la actualización anterior y lanza la siguiente desacoplada con
 `scripts/run-detached.py`: refresca el snapshot de `golfo-agent-ready`, resuelve la `ref` de cada fuente
-en `auto` a su último commit y aplica con el gate de ownership y el lock de concurrencia de siempre. El
-cambio queda sin commitear en el árbol, para revisarlo y commitearlo. El lockfile sigue registrando el
+en `auto` a su último commit y aplica con el gate de ownership y el lock de concurrencia de siempre. Después
+commitea lo que escribió (ver `updates.commit`). El lockfile sigue registrando el
 commit resuelto y sus digests, así cada resultado es reproducible y auditable. Lo que cambió, o el error,
 se informa una vez en la sesión siguiente. Tras tres fallas seguidas, el próximo intento espera una hora.
 En una máquina sin ninguna fuente de la skill, el primer upgrade del marketplace es sincrónico porque no
 hay scripts para desacoplarlo.
+
+**`updates.commit`** (default `true`). La actualización en segundo plano hace un commit
+`chore(agent-ready): update …` en la rama actual, también si es una rama de trabajo, y nunca hace push. Un `apply`
+o un `update` explícito no commitea.
+
+- **Qué entra:** los assets gestionados que coinciden con el hash del lock, sus vistas, el lock y los archivos
+  compartidos con el proyecto (`AGENTS.md`, `.gitignore`) cuyo único cambio está en los bloques gestionados. Lo que
+  estaba modificado o en el índice queda como estaba.
+- **Un `AGENTS.md` con texto tuyo sin commitear** no frena el commit si la actualización no cambió sus bloques, que es
+  lo habitual cuando solo cambia el contenido de una rule: el commit sale sin ese archivo. Lo frena solo si también
+  cambiaron los bloques, por ejemplo porque el profile sumó o sacó una rule.
+- **Qué no entra:** `.claude/settings.json`, `.codex/hooks.json` y los otros archivos que mezclan entradas del
+  proyecto y del motor. Quedan en el árbol, y la sesión siguiente los nombra (`left without a commit`).
+- **Cuándo no commitea nada:** falló la actualización, el lock ya tenía cambios sin commitear, un archivo que la
+  actualización cambió trae también cambios de otro, hay un merge o un rebase en curso, el checkout no está en una rama o
+  cambió de rama, o un hook de Git rechazó el commit. El cambio queda en el árbol y la sesión siguiente da el motivo
+  (`not committed: …`). Hasta que alguien lo commitee, las actualizaciones siguientes tampoco se commitean.
+- **Para revisar antes de commitear:** `agent-ready config set updates.commit false`. Para deshacer una ya
+  commiteada no alcanza `git revert`: en `auto`, la sesión siguiente la vuelve a aplicar. Primero, fijar la fuente.
 
 **`updates.mode: pinned`.** Nada se aplica solo: el hook informa drift y updates pendientes, sin escribir en el
 repo. Con `updates.refresh` encendido, la tarea desacoplada solo refresca la caché, para que la sesión siguiente pueda

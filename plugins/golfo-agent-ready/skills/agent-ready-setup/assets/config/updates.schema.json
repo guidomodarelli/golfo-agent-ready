@@ -20,6 +20,11 @@
       "x-env": "AGENT_READY_SETUP_UPDATES",
       "x-security": { "strictness": ["auto", "pinned"] }
     },
+    "commit": {
+      "description": "La actualización en segundo plano commitea sola lo que escribió, en la rama actual y sin push: los assets gestionados, el lockfile y los bloques gestionados, nunca un cambio de otro. Si no puede separarlos, no commitea nada y la sesión siguiente dice por qué. Apagado, el cambio queda en el árbol para revisarlo y commitearlo.",
+      "type": "boolean",
+      "default": true
+    },
     "refresh": {
       "description": "plan, status y el inicio de sesión de un repositorio pinned refrescan la caché fuera del repositorio para decir si todo está al día. Apagado, comparan con lo que ya hay, como --offline. Una actualización explícita (agent-ready update, también con --dry-run) siempre resuelve la revisión que pide.",
       "type": "boolean",
