@@ -365,6 +365,61 @@ PY
   [ "$(check_shared_file)" = "['AGENTS.md']" ]
   printf '\nText somebody is writing.\n' >> AGENTS.md
   [ "$(check_shared_file)" = "AGENTS.md also has changes that are not of the update" ]
+
+  # Blank lines are content: inside the block they are the update's, outside they are the project's.
+  git checkout -q AGENTS.md
+  sed -i.bak 's/^<!-- END AGENT-READY MANAGED -->$/\n&/' AGENTS.md
+  [ "$(check_shared_file)" = "['AGENTS.md']" ]
+  printf '\nOne.\nTwo.\n' >> AGENTS.md
+  rm AGENTS.md.bak
+  git commit -qam "text of the project"
+  sed -i.bak -e 's/^<!-- END AGENT-READY MANAGED -->$/- a new rule\n&/' -e 's/^Two\.$/\n&/' AGENTS.md
+  rm AGENTS.md.bak
+  [ "$(check_shared_file)" = "AGENTS.md also has changes that are not of the update" ]
+}
+
+# The background update with a sync that this test writes: what it does to the checkout and what it prints.
+run_background_update_with() {
+  printf '#!/bin/bash\n%s\n' "$1" > "$test_root/sync.sh"
+  python3 "$skill_dir/scripts/agent-ready-state.py" background-update --project . --skill-dir "$skill_dir" \
+    --hook "$test_root/sync.sh" --provider claude
+  run python3 "$skill_dir/scripts/agent-ready-state.py" update-report --project .
+}
+
+@test "a background update never commits nor loses what somebody else edited or staged" {
+  local completed='echo "[marketplace-sync] Local managed asset projection completed for node."'
+  local new_engine='sed -i.bak "s/\"stateSchemaVersion\": 1/\"stateSchemaVersion\": 1, \"build\": 2/" .agents/agent-ready.lock.json; rm .agents/*.bak'
+  local edit_block='sed -i.bak "s/^<!-- END AGENT-READY MANAGED -->\$/- a new rule\n&/" AGENTS.md; rm AGENTS.md.bak'
+  run_bootstrap --stack node
+  [ "$status" -eq 0 ]
+  git add -A
+  git commit -qm "set up agent ready"
+  base_commit="$(git rev-parse HEAD)"
+
+  # A sync that stops before writing exits with 0: the edit in the block is a person's.
+  eval "$edit_block"
+  run_background_update_with 'echo "WARNING: profile sources could not be prepared" >&2'
+  [ "$(git rev-parse HEAD)" = "$base_commit" ]
+
+  # Text staged and no longer in the working tree lives only in the index.
+  git checkout -q AGENTS.md
+  cp AGENTS.md "$test_root/AGENTS.md"
+  printf '\nStaged text.\n' >> AGENTS.md
+  git add AGENTS.md
+  cp "$test_root/AGENTS.md" AGENTS.md
+  run_background_update_with "$edit_block; $completed"
+  [ "$(git rev-parse HEAD)" = "$base_commit" ]
+  [[ "$output" == *"not committed: AGENTS.md has staged changes"* ]]
+  git show :AGENTS.md | grep -Fxq 'Staged text.'
+
+  # A lockfile that could not be committed is reported too, and only by the run that changed it.
+  git reset -q --hard
+  printf '#!/bin/sh\necho "the hook says no" >&2\nexit 1\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  run_background_update_with "$new_engine; $completed"
+  [[ "$output" == *"agent-ready.lock.json"*"the hook says no"* ]]
+  run_background_update_with "$completed"
+  [[ "$output" != *"not committed"* ]]
 }
 
 @test "auto follows the ref of a source in the background and the lock records the new commit" {

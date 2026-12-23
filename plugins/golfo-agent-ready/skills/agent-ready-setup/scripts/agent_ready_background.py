@@ -36,6 +36,10 @@ BACKGROUND_UPDATE_TIMEOUT_SECONDS = 1800
 REPORT_MAX_LISTED_ASSETS = 10
 REPORT_MAX_PROBLEM_CHARACTERS = 500
 BACKUPS_LINE_PREFIX = "Local backups directory:"
+# What sync-marketplace.sh prints: it also exits with 0 when it stops before writing anything, and when it
+# leaves the managed block of AGENTS.md as somebody edited it.
+PROJECTION_COMPLETED_PREFIX = "[marketplace-sync] Local managed asset projection completed"
+INSTRUCTIONS_PRESERVED_PREFIX = "[marketplace-sync] AGENTS.md managed block requires human review"
 
 
 def update_state_paths(project_root):
@@ -147,6 +151,13 @@ def run_sync(command, project_root, environment, timeout_seconds):
         return f"{output}ERROR: the sync did not finish in {timeout_seconds} seconds and was stopped\n", 1
 
 
+def wrote_everything(output):
+    """True when the sync got to the end: one that stopped half way leaves its changes to a person."""
+    lines = output.splitlines()
+    return any(line.startswith(PROJECTION_COMPLETED_PREFIX) for line in lines) and not any(
+        line.startswith(("ERROR:", INSTRUCTIONS_PRESERVED_PREFIX)) for line in lines)
+
+
 def commits_updates(project_root):
     """updates.commit; a configuration that cannot be read commits nothing."""
     try:
@@ -192,9 +203,7 @@ def command_background_update(arguments):
         backup_line = next((line.strip() for line in output.splitlines() if line.startswith(BACKUPS_LINE_PREFIX)), None)
         if backup_line:
             changes["backups"] = backup_line
-        # A sync that failed may have stopped half way: what it left waits for a person.
-        sync_failed = return_code != 0 or any(problem.startswith("ERROR:") for problem in problems)
-        if not sync_failed and commits_updates(arguments.project):
+        if return_code == 0 and wrote_everything(output) and commits_updates(arguments.project):
             changes["git"] = commit_update(arguments.project, checkout_before, before, after, changes)
         report = {
             "reported": False,
@@ -213,9 +222,9 @@ def describe_update_changes(changes):
     """Readable lines of what a background update changed; nothing when it changed nothing."""
     counts = [f"{len(changes[key])} {key}" for key in ("created", "updated", "restored", "retired") if changes.get(key)]
     git_result = changes.get("git", {})
-    if not counts and not changes.get("sources") and not git_result.get("commit"):
+    if not counts and not changes.get("sources") and not git_result:
         return []
-    # A commit of the lockfile alone records a new version of the engine.
+    # The lockfile alone changes with a new version of the engine.
     details = ", ".join(counts + changes.get("sources", [])) or "agent-ready.lock.json"
     next_step = f"Committed as {git_result['commit']}." if git_result.get("commit") else "Review it with git diff and commit it."
     lines = [f"[marketplace-sync] The last background update changed the repository: {details}. {next_step}"]

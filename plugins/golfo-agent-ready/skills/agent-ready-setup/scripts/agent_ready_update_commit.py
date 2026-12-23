@@ -66,16 +66,29 @@ def state_before_update(project_root):
         return {"error": str(git_error)}
 
 
+def without_edge_blanks(lines):
+    """The lines without the blank ones at the start and the end, which the writer of the blocks adds and removes."""
+    filled = [index for index, line in enumerate(lines) if line.strip()]
+    return lines[filled[0]:filled[-1] + 1] if filled else []
+
+
 def split_managed(text, destination):
-    """(lines of the project, lines of the managed blocks) of a shared file, without its blank lines."""
+    """(lines of the project, lines of the managed blocks) of a shared file.
+
+    Blank lines count as any other: only the ones that separate a block from the project's text are
+    normalized, to one."""
     lines = text.replace("\r\n", "\n").split("\n")
-    managed = set()
-    for start, end in managed_blocks.parse(text, destination).values():
-        managed.update(range(start, end + 1))
+    spans = list(managed_blocks.parse(text, destination).values())
     if MANAGED_BLOCK_START in lines and MANAGED_BLOCK_END in lines:
-        managed.update(range(lines.index(MANAGED_BLOCK_START), lines.index(MANAGED_BLOCK_END) + 1))
-    return tuple([line for index, line in enumerate(lines) if (index in managed) == is_managed and line.strip()]
-                 for is_managed in (False, True))
+        spans.append((lines.index(MANAGED_BLOCK_START), lines.index(MANAGED_BLOCK_END)))
+    project, managed, position = [], [], 0
+    for start, end in [*sorted(spans), (len(lines), len(lines))]:
+        segment = without_edge_blanks(lines[position:start])
+        if segment:
+            project += ([""] if project else []) + segment
+        managed += lines[start:end + 1]
+        position = end + 1
+    return project, managed
 
 
 def shared_file_change(project_root, destination):
@@ -90,6 +103,21 @@ def shared_file_change(project_root, destination):
     except (managed_blocks.MarkerError, UnicodeDecodeError):
         return True, True
     return before[0] != after[0], before[1] != after[1]
+
+
+def has_written_blocks(project_root, destination, after):
+    """True when every block the lockfile records for a shared file holds what the update applied."""
+    return all(entry.get("state") == STATE_APPLIED
+               and managed_blocks.local_sha256(project_root, destination, block_id) == entry["sha256"]
+               for block_id, entry in ((after.get("blocks") or {}).get(destination) or {}).items())
+
+
+def staged_apart(project_root, paths):
+    """The paths whose staged content is neither HEAD's nor the working tree's: a commit would lose it."""
+    staged, unstaged = (
+        set(run_git(project_root, "diff", *option, "--name-only", "--relative", "--no-renames", "-z", "--", *paths).split("\0"))
+        for option in (["--cached"], []))
+    return sorted((staged & unstaged) - {""})
 
 
 def is_written_asset(project_root, destination, assets_after):
@@ -133,7 +161,7 @@ def paths_of_update(project_root, before, after, changed):
             if not managed_changed:
                 # Only the project edited it: the update does not need it.
                 continue
-            proven = not project_changed
+            proven = not project_changed and has_written_blocks(project_root, path, after)
         elif path in proxies:
             absolute_path = os.path.join(project_root, path)
             proven = not os.path.lexists(absolute_path) or nested.is_proxy(absolute_path, nested.NESTED_PROXY_TEXT)
@@ -171,6 +199,9 @@ def commit_update(project_root, state_before, before, after, changes):
             raise CommitHeldError(state_before["error"])
         changed = changed_paths(project_root)
         if state_before["pending"]:
+            if before == after:
+                # This run adds nothing to the update that waits: the session already heard about it.
+                return {}
             # Someone is reviewing it: a commit now would take their update along with this one.
             raise CommitHeldError(f"{LOCK_RELATIVE_PATH} already had changes without a commit")
         # The learning commits too: one writer at a time.
@@ -181,6 +212,9 @@ def commit_update(project_root, state_before, before, after, changes):
             branch = current_branch(project_root)
             if branch is None or branch != state_before["branch"]:
                 raise CommitHeldError("the checkout is not on the branch the update started on")
+            staged = staged_apart(project_root, paths)
+            if staged:
+                raise CommitHeldError(f"{', '.join(staged)} has staged changes that the working tree does not have")
             if in_progress(project_root):
                 raise CommitHeldError("a merge, rebase, cherry-pick or revert is in progress")
             commit = commit_paths(project_root, paths, commit_message(changes))

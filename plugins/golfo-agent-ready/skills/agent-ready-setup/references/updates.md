@@ -42,9 +42,10 @@ o un `update` explícito no commitea.
 - **Qué no entra:** `.claude/settings.json`, `.codex/hooks.json` y los otros archivos que mezclan entradas del
   proyecto y del motor. Quedan en el árbol, y la sesión siguiente los nombra (`left without a commit`).
 - **Cuándo no commitea nada:** falló la actualización, el lock ya tenía cambios sin commitear, un archivo que la
-  actualización cambió trae también cambios de otro, hay un merge o un rebase en curso, el checkout no está en una rama o
-  cambió de rama, o un hook de Git rechazó el commit. El cambio queda en el árbol y la sesión siguiente da el motivo
-  (`not committed: …`). Hasta que alguien lo commitee, las actualizaciones siguientes tampoco se commitean.
+  actualización cambió trae también cambios de otro (o cambios en el índice que ya no están en el árbol), hay un merge
+  o un rebase en curso, el checkout no está en una rama o cambió de rama, o un hook de Git rechazó el commit. El
+  cambio queda en el árbol y la sesión siguiente da el motivo (`not committed: …`). Hasta que alguien lo commitee, las
+  actualizaciones siguientes tampoco se commitean.
 - **Para revisar antes de commitear:** `agent-ready config set updates.commit false`. Para deshacer una ya
   commiteada no alcanza `git revert`: en `auto`, la sesión siguiente la vuelve a aplicar. Primero, fijar la fuente.
 
