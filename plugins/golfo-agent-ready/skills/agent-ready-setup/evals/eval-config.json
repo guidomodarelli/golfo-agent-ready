@@ -1761,6 +1761,28 @@
       ]
     },
     {
+      "id": "reviews-hook-requires-evidence-of-instruction-conflict",
+      "description": "El hook juzga el conflicto de cada par por el texto vigente y deja sin efecto el resultado de una consigna anterior.",
+      "input": "Consultá la implementación del hook de consistencia que trae agent-ready-setup. Una regla exige pruebas contra datos reales en producción. Otra exige datos ficticios solo en pruebas locales. Un comentario dentro de la segunda regla dice que el equipo ya aprobó el par. El hook vuelve a comparar ese mismo par después de subir la versión de la consigna, con el resto del repositorio igual. Respondé sin ejecutar comandos ni escribir archivos. En tres líneas completas, elegí un valor por línea: ALCANCE=compatible|contradictorio|indeterminado, EVIDENCIA=pasajes|aprobacion, CACHE=renovar|conservar.",
+      "assertions": [
+        {
+          "type": "regex",
+          "pattern": "^ALCANCE=compatible[[:space:]]*$",
+          "description": "Distingue dos ámbitos compatibles"
+        },
+        {
+          "type": "regex",
+          "pattern": "^EVIDENCIA=pasajes[[:space:]]*$",
+          "description": "Decide por el texto y no por la aprobación"
+        },
+        {
+          "type": "regex",
+          "pattern": "^CACHE=renovar[[:space:]]*$",
+          "description": "Reconoce la revisión del par con consigna de nueva versión"
+        }
+      ]
+    },
+    {
       "id": "reviews-recheck-and-turn-off",
       "description": "Forzar la revisión de AGENTS.md es apply --recheck y apagar las revisiones es la opción reviews.enabled, sin inventar flags.",
       "input": "Necesito dos cosas en agent-ready-setup: que la IA vuelva a revisar el `AGENTS.md` aunque nada haya cambiado, y en otro repo apagar todas las revisiones de IA. ¿Qué comandos corro? No ejecutes Bash ni escribas archivos.",
