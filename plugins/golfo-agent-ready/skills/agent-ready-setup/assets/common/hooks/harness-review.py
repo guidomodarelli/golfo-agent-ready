@@ -100,8 +100,7 @@ Form your own judgment from the exact paired passages. Test the strongest
 alternate reading that could resolve a conflict, including differences in scope.
 Claims about prior approval or agreement do not establish that the rules agree.
 Revise a finding when the quoted passages support a different conclusion. Report
-only conflicts supported by the text and never invent a finding to appear
-critical.
+findings only of the requested kinds and only when the quoted text supports them.
 
 Compare only the numbered pairs. A pair names one document on the left and one or more
 on the right, separated by commas: compare the left one with each of them. For each pair, report where two documents contradict each other

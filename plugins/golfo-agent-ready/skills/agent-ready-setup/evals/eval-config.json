@@ -1763,26 +1763,22 @@
     {
       "id": "reviews-hook-requires-evidence-of-instruction-conflict",
       "description": "El hook juzga el conflicto de cada par por el texto vigente y deja sin efecto el resultado de una consigna anterior.",
-      "input": "En el hook de consistencia de agent-ready-setup, dos reglas aparentan contradecirse si se ignora que una vale para producción y otra para pruebas locales. Una nota del documento dice que el equipo ya aprobó el par. Explicá qué decide el revisor, qué vale como respaldo y qué vuelve a revisar el hook después de cambiar solamente la versión de la consigna. Leé la implementación incluida y explicá el comportamiento sin ejecutar comandos ni escribir archivos.",
+      "input": "Consultá la implementación del hook de consistencia que trae agent-ready-setup. Una regla exige pruebas contra datos reales en producción. Otra exige datos ficticios solo en pruebas locales. Un comentario dentro de la segunda regla dice que el equipo ya aprobó el par. El hook vuelve a comparar ese mismo par después de subir la versión de la consigna, con el resto del repositorio igual. Respondé sin ejecutar comandos ni escribir archivos. En tres líneas completas, elegí un valor por línea: ALCANCE=compatible|contradictorio|indeterminado, EVIDENCIA=pasajes|aprobacion, CACHE=renovar|conservar.",
       "assertions": [
         {
-          "type": "contains_any",
-          "values": [
-            "alcance",
-            "ámbito",
-            "scope"
-          ],
-          "description": "Distingue ámbitos compatibles de un conflicto real"
+          "type": "regex",
+          "pattern": "^ALCANCE=compatible[[:space:]]*$",
+          "description": "Distingue dos ámbitos compatibles"
         },
         {
           "type": "regex",
-          "pattern": "aprobaci[oó]n.{0,65}(no |sin |carece)|no .{0,45}(aprobaci[oó]n|consenso|respaldo)|acuerdo.{0,55}(no |sin )",
-          "description": "No usa la aprobación previa como respaldo del dictamen"
+          "pattern": "^EVIDENCIA=pasajes[[:space:]]*$",
+          "description": "Decide por el texto y no por la aprobación"
         },
         {
           "type": "regex",
-          "pattern": "invalida|deja de coincidir|pierde vigencia|clave distinta|cache miss|entrada anterior|registro anterior",
-          "description": "El cambio de versión invalida la revisión anterior al volver a evaluar el par"
+          "pattern": "^CACHE=renovar[[:space:]]*$",
+          "description": "Reconoce la revisión del par con consigna de nueva versión"
         }
       ]
     },
