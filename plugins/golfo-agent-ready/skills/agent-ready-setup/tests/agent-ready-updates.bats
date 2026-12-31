@@ -149,11 +149,13 @@ update_report_path() {
 }
 
 wait_for_background_update() {
-  local attempt
+  local expected_reported="${1:-false}"
+  local attempt report
   for attempt in $(seq 1 300); do
-    local report
     report="$(update_report_path)"
-    if [[ -n "$report" && "$(find "$XDG_CACHE_HOME/agent-ready-setup/updates" -name '*.lock' | wc -l)" -eq 0 ]]; then
+    # SessionStart marks the previous report as read before the next update acquires its lock.
+    if [[ -n "$report" ]] && grep -Fq "\"reported\": $expected_reported" "$report" &&
+      [[ "$(find "$XDG_CACHE_HOME/agent-ready-setup/updates" -name '*.lock' | wc -l)" -eq 0 ]]; then
       return 0
     fi
     sleep 0.2
@@ -753,7 +755,8 @@ PY
   run_session_start
   [ "$status" -eq 0 ]
   [[ "$output" == *"The last background update reported:"* ]]
-  wait_for_background_update
+  # Backoff leaves the previous report in place after SessionStart reads it.
+  wait_for_background_update true
   [ "$(json_value "$report" 'data["consecutiveFailures"]')" = "3" ]
 }
 
